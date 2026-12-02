@@ -179,7 +179,7 @@ async function main() {
     await blastCount.getByText("84", { exact: true }).waitFor()
     assert.equal(await page.locator(".history-panel tbody tr").count(), 84)
     const blastPre = blastStats.getByRole("row").filter({
-      has: blastStats.getByRole("rowheader", { name: "PRE", exact: true }),
+      has: page.getByRole("rowheader", { name: "PRE", exact: true }),
     })
     await blastPre.getByText("11 из 23", { exact: true }).waitFor()
 
