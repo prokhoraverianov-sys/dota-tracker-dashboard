@@ -178,6 +178,10 @@ async function main() {
       .filter({ has: page.getByText("карт с результатом", { exact: true }) })
     await blastCount.getByText("84", { exact: true }).waitFor()
     assert.equal(await page.locator(".history-panel tbody tr").count(), 84)
+    const blastPre = blastStats.getByRole("row").filter({
+      has: blastStats.getByRole("rowheader", { name: "PRE", exact: true }),
+    })
+    await blastPre.getByText("11 из 23", { exact: true }).waitFor()
 
     home.hash = "/series/cs-10003480-10100694/maps/2?tournament=blast-slam-ix"
     await page.goto(home.href)
@@ -192,6 +196,7 @@ async function main() {
     const final = page.getByRole("region", { name: "Результат и прогнозы" })
     await final.getByRole("link", { name: /Steam Match ID 9111239590/ }).waitFor()
     await final.getByText("Team Liquid · 45:42", { exact: true }).waitFor()
+    assert.equal(await final.getByText("Окно PRE не подтверждено", { exact: true }).count(), 0)
 
     home.hash = "/schedule?tournament=blast-slam-ix&view=groups"
     await page.goto(home.href)

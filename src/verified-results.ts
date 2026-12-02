@@ -218,7 +218,10 @@ export function projectResult(card: MapDTO, entry: Entry, archive?: MapDTO): Map
   return {
     ...card,
     series_best_of: entry.series.best_of,
-    pre_window_end_utc: card.pre_window_end_utc ?? archivedDeciderPreEnd(entry.series, fact),
+    pre_window_end_utc:
+      card.pre_window_end_utc ??
+      backup?.pre_window_end_utc ??
+      archivedDeciderPreEnd(entry.series, fact),
     ...preProjection(card, entry.series, backup),
     post,
     retrospective_pre: backup?.retrospective_pre ?? card.retrospective_pre,
