@@ -175,6 +175,26 @@ class ResultSyncTest(unittest.TestCase):
         sync.enrich(archive,{"series":[wrong]},rows)
         self.assertEqual(archive,before)
 
+    def test_dreamleague_grand_final_gets_bo5_when_source_publishes_its_match(self):
+        event = next(row for row in sync.registrations(sync.REGISTRY)
+                     if row["key"] == "dreamleague-season-30")
+        stages = {
+            "stage": {"data": {"type": "stage", "id": str(event["stage_id"])}},
+            "bracket": {"data": {"type": "stage_bracket", "id": "10011698"}},
+        }
+        cell = {"data": {"type": "double_cell", "id": "10071866"}}
+
+        def read(url):
+            self.assertEqual(url, f"{sync.CYBER}/matches/9001?with_details=1")
+            return {"data": {"id": "9001", "type": "match",
+                             "relationships": {**stages, "doubleCell": cell}}}
+
+        best_of, phase = sync.playoff_fixture("9001", stages, event["playoffs"], 3, read)
+        self.assertEqual((best_of, phase["phase"]), (5, "Плей-офф · Гранд-финал"))
+        cell["data"]["id"] = "10071864"
+        best_of, phase = sync.playoff_fixture("9001", stages, event["playoffs"], 3, read)
+        self.assertEqual((best_of, phase["phase"]), (3, "Плей-офф · Полуфинал нижней сетки"))
+
     def test_submit_winner_in_fresh_card_order_only(self):
         row = {**result(1, 52, "A", 100000), "source_url":"https://www.opendota.com/matches/52"}
         card = {"series_id":"final","map_number":1,"tournament":"1win","map_id":71,"revision":0,

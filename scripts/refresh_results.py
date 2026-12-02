@@ -261,6 +261,7 @@ def fixture_stage(relations, resources):
 def stage_schedule(config, read, previous):
     stage = str(config["stage_id"])
     brackets = {str(n) for n in config.get("bracket_ids", [])}
+    playoffs = config.get("playoffs")
     result = {}
     for offset in range(0, 10000, 100):
         query = urlencode({"filter[stage]": stage, "page[limit]": "100", "page[offset]": offset, "sort": "date"})
@@ -302,6 +303,11 @@ def stage_schedule(config, read, previous):
                 start = iso(stamp(f"{attrs['date']}T{attrs['time']}+03:00"))
                 sid = f"cs-{stage}-{ref}"
                 old = previous.get(sid)
+                phase = fixture_stage(relations, resources)
+                if playoffs and bracket.get("id") == str(playoffs["bracket_id"]):
+                    best, phase = playoff_fixture(ref, relations, playoffs, best, read)
+                    if phase["phase"] == "Плей-офф" and old and old.get("phase", "").startswith("Плей-офф · "):
+                        best, phase = old["best_of"], {"phase": old["phase"]}
                 if old and names == [old["team_b"], old["team_a"]]:
                     names.reverse()
                     scores.reverse()
@@ -317,7 +323,7 @@ def stage_schedule(config, read, previous):
                         scores = None
                 row = {"series_id": sid, "source_match_id": ref, "team_a":names[0], "team_b":names[1],
                        "starts_at_utc":start, "best_of":best, "finished":finished, "map_score":scores,
-                       "maps":[], **fixture_stage(relations, resources)}
+                       "maps":[], **phase}
                 if sid in result and result[sid] != row:
                     raise ValueError(f"conflicting source fixture {sid}")
                 new += sid not in result
@@ -330,6 +336,27 @@ def stage_schedule(config, read, previous):
             warn(f"stage {stage}: provider repeated pagination")
             break
     return {"series": list(result.values())}
+
+
+def playoff_fixture(match_id, relations, config, best_of, read):
+    phase = {"phase": "Плей-офф"}
+    try:
+        detail = read(f"{CYBER}/matches/{match_id}?with_details=1")["data"]
+        linked = detail["relationships"]
+        if (detail["type"] != "match" or detail["id"] != match_id
+                or any(linked[k]["data"] != relations[k]["data"] for k in ("stage", "bracket"))):
+            raise ValueError("wrong playoff fixture or bracket")
+        cell = linked["doubleCell"]["data"]
+        if cell["type"] != "double_cell":
+            raise ValueError("missing playoff cell")
+        round_name = config["round_by_cell"].get(cell["id"])
+        if round_name:
+            phase = {"phase": f"Плей-офф · {round_name}"}
+        if cell["id"] == str(config["grand_final_cell_id"]):
+            best_of = 5
+    except (KeyError, TypeError, *NETWORK_ERRORS) as exc:
+        warn(f"match {match_id}: playoff cell pending ({exc})")
+    return best_of, phase
 
 
 def registrations(path):
