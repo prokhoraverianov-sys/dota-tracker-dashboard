@@ -1,7 +1,9 @@
-import { useState } from "react"
+import { createContext, useContext, useState } from "react"
 import { heroImage } from "./hero-images"
 import { teamInitials, teamLogo } from "./team-identity"
 import "./visual-identity.css"
+
+export const TeamLogoTournament = createContext("")
 
 export function TeamIdentity({
   name,
@@ -14,7 +16,8 @@ export function TeamIdentity({
   readonly size?: "sm" | "md" | "lg"
   readonly showName?: boolean
 }) {
-  const source = teamLogo(name, teamKey)
+  const tournament = useContext(TeamLogoTournament)
+  const source = teamLogo(name, teamKey, tournament)
   const [failedSource, setFailedSource] = useState<string | undefined>()
   const showImage = source !== undefined && failedSource !== source
   return (

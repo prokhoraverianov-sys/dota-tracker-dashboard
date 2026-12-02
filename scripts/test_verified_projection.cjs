@@ -1,10 +1,12 @@
 const assert = require("node:assert/strict")
+const { statSync } = require("node:fs")
 const Module = require("node:module")
 const { buildSync } = require("esbuild")
 const { resolve } = require("node:path")
 const facts = require("../public/data/verified-results.json")
 const saved = require("../public/data/completed-forecasts.json")
 const archivePrices = require("../src/verified-phase-quotes.json")
+const logoSources = require("../public/team-logos/sources.json")
 
 function compile(file) {
   const result = buildSync({
@@ -20,8 +22,30 @@ const { evaluateMap, originalPreForecast, preForecastBlock } = compile("map-outc
 const { originalPostAfterVerifiedWindow, reportPrice, reportPriceChange } = compile("report-price.ts")
 const { postWeightScenario, weightedPost } = compile("weighted-post.ts")
 const { verifiedView } = compile("verified-results.ts")
+const { DREAMLEAGUE, dreamLeagueRosters } = compile("dreamleague.ts")
+const { teamLogo } = compile("team-identity.ts")
+
+function verifyDreamLeagueLogos() {
+  const prefix = "/team-logos/"
+  const logos = logoSources.tournaments[DREAMLEAGUE.key].logos
+  const paths = dreamLeagueRosters.map(([name]) => {
+    const url = teamLogo(name, undefined, DREAMLEAGUE.key)
+    assert(url?.startsWith(prefix), name)
+    return url.slice(prefix.length)
+  })
+  assert.equal(new Set(paths).size, 24)
+  assert.deepEqual(new Set(paths), new Set(logos.map(({ path }) => path)))
+  for (const { path, bytes, sourcePage } of logos) {
+    assert.equal(sourcePage, DREAMLEAGUE.source)
+    assert.equal(statSync(resolve(__dirname, "../public/team-logos", path)).size, bytes)
+  }
+  assert.equal(teamLogo("LEGION", undefined, "blast-slam-ix"), undefined)
+  assert.equal(teamLogo("LEGION", "legion", "1win-essence-3-play-in"), `${prefix}legion.png`)
+  assert.equal(teamLogo("Froglings", undefined, "1win-essence-3-play-in"), undefined)
+}
 
 async function main() {
+  verifyDreamLeagueLogos()
   const archive = Object.fromEntries(Object.entries(saved).map(([id,cards]) =>
     [id, cards.map((c) => mapSchema.parse(c))]))
   const data = Promise.resolve([facts, archive])

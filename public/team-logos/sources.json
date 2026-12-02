@@ -172,5 +172,205 @@
       "sourcePage": "https://liquipedia.net/dota2/1win_Essence/3",
       "reason": "Source uses a generic Dota placeholder."
     }
-  ]
+  ],
+  "tournaments": {
+    "dreamleague-season-30": {
+      "retrievedAt": "2026-12-02T09:04:28Z",
+      "notice": "ESL published these team marks for DreamLeague Season 30. Trademarks and artwork remain the property of their respective owners. Used to identify tournament participants.",
+      "logos": [
+        {
+          "key": "1win",
+          "name": "1win",
+          "path": "dreamleague-season-30/1win.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/1win-256.png",
+          "bytes": 2608
+        },
+        {
+          "key": "aurora",
+          "name": "Aurora Gaming",
+          "path": "dreamleague-season-30/aurora.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2025/01/Aurora-Gaming-298x300.png",
+          "bytes": 7294
+        },
+        {
+          "key": "cyberhero",
+          "name": "CyberHero",
+          "path": "dreamleague-season-30/cyberhero.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/CYBERHERO-LOGO-1-263x300.png",
+          "bytes": 23852
+        },
+        {
+          "key": "do-konca",
+          "name": "DO KONCA",
+          "path": "dreamleague-season-30/do-konca.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/DO-KONCA-256.png",
+          "bytes": 2926
+        },
+        {
+          "key": "froglings",
+          "name": "Froglings",
+          "path": "dreamleague-season-30/froglings.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/froglings-logo-256.png",
+          "bytes": 84526
+        },
+        {
+          "key": "gamerlegion",
+          "name": "GamerLegion",
+          "path": "dreamleague-season-30/gamerlegion.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/260412_GL_Org_Logo_Gothic_Black-White_Outlines-1-300x300.png",
+          "bytes": 25399
+        },
+        {
+          "key": "huligani",
+          "name": "HULIGANI",
+          "path": "dreamleague-season-30/huligani.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/HULIGANI-WHITE-256.png",
+          "bytes": 8777
+        },
+        {
+          "key": "inner-circle",
+          "name": "IC x Insanity",
+          "path": "dreamleague-season-30/inner-circle.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/ICxInsanity-Branding-Color-1-256.png",
+          "bytes": 12333
+        },
+        {
+          "key": "legion",
+          "name": "LEGION",
+          "path": "dreamleague-season-30/legion.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/LEGION-logo-256.png",
+          "bytes": 45354
+        },
+        {
+          "key": "lgd",
+          "name": "LGD Gaming",
+          "path": "dreamleague-season-30/lgd.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2024/01/LGD-Gaming-logo-300x300.png",
+          "bytes": 19005
+        },
+        {
+          "key": "natus-vincere",
+          "name": "Natus Vincere",
+          "path": "dreamleague-season-30/natus-vincere.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2024/09/Navi.png",
+          "bytes": 10526
+        },
+        {
+          "key": "og",
+          "name": "OG",
+          "path": "dreamleague-season-30/og.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/01/OG_default_colored-276x300.png",
+          "bytes": 11419
+        },
+        {
+          "key": "parivision",
+          "name": "PARIVISION",
+          "path": "dreamleague-season-30/parivision.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2024/10/PARIVISION-300x266.png",
+          "bytes": 3471
+        },
+        {
+          "key": "playtime",
+          "name": "PlayTime",
+          "path": "dreamleague-season-30/playtime.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/05/PlayTime-Logo-300x300.png",
+          "bytes": 47458
+        },
+        {
+          "key": "rise",
+          "name": "RISE",
+          "path": "dreamleague-season-30/rise.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/RISE-logo-256.png",
+          "bytes": 9925
+        },
+        {
+          "key": "team-liquid",
+          "name": "Team Liquid",
+          "path": "dreamleague-season-30/team-liquid.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2023/05/team-liquid.png",
+          "bytes": 25823
+        },
+        {
+          "key": "team-lynx",
+          "name": "Team Lynx",
+          "path": "dreamleague-season-30/team-lynx.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/Lynx-256.png",
+          "bytes": 11782
+        },
+        {
+          "key": "team-nemesis",
+          "name": "Team Nemesis",
+          "path": "dreamleague-season-30/team-nemesis.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/icon_transparent_outlined-300x300.png",
+          "bytes": 3525
+        },
+        {
+          "key": "team-resilience",
+          "name": "Team Resilience",
+          "path": "dreamleague-season-30/team-resilience.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/TRlogosmallwhite.png",
+          "bytes": 5047
+        },
+        {
+          "key": "team-spirit",
+          "name": "Team Spirit",
+          "path": "dreamleague-season-30/team-spirit.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2023/05/team-spirit.png",
+          "bytes": 5056
+        },
+        {
+          "key": "team-tidebound",
+          "name": "Team Tidebound",
+          "path": "dreamleague-season-30/team-tidebound.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2025/11/Team-Tidebound-300x300.png",
+          "bytes": 14910
+        },
+        {
+          "key": "team-yandex",
+          "name": "Team Yandex",
+          "path": "dreamleague-season-30/team-yandex.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/01/264px-Team_Yandex_darkmode.png",
+          "bytes": 19618
+        },
+        {
+          "key": "xtreme-gaming",
+          "name": "Xtreme Gaming",
+          "path": "dreamleague-season-30/xtreme-gaming.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2024/01/xtreme-gaming.png",
+          "bytes": 25017
+        },
+        {
+          "key": "yellow-submarine",
+          "name": "Yellow Submarine",
+          "path": "dreamleague-season-30/yellow-submarine.png",
+          "sourcePage": "https://pro.eslgaming.com/dreamleague/",
+          "sourceImage": "https://pro.eslgaming.com/dreamleague/wp-content/uploads/2026/11/YesLogo.png",
+          "bytes": 25323
+        }
+      ]
+    }
+  }
 }

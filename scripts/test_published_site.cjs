@@ -1,6 +1,21 @@
 const assert = require("node:assert/strict")
 const { chromium } = require("playwright")
 
+async function dreamLeagueLogos(teams) {
+  const rendered = await teams.evaluateAll(elements => Promise.all(elements.map(async team => {
+    const name = team.querySelector(".team-identity-name")?.textContent?.trim()
+    const image = team.querySelector(".team-mark > img")
+    if (!image) throw new Error(`Missing logo for ${name}`)
+    image.loading = "eager"
+    await image.decode()
+    return [name, new URL(image.src).pathname]
+  })))
+  for (const [name, path] of rendered) {
+    assert.match(path, /\/team-logos\/dreamleague-season-30\/[a-z0-9-]+\.png$/, name)
+  }
+  return new Map(rendered)
+}
+
 async function main() {
   if (!process.env.SITE_URL) throw new Error("Set SITE_URL to the published dashboard URL")
   const home = new URL(process.env.SITE_URL)
@@ -232,11 +247,19 @@ async function main() {
     const swiss = page.getByRole("region", { name: "Таблица швейцарского этапа", exact: true })
     await swiss.getByRole("button", { name: "Xtreme Gaming", exact: true }).waitFor()
     assert.equal(await swiss.locator("tbody tr").count(), 24)
+    const swissLogos = await dreamLeagueLogos(swiss.locator(".team-identity"))
+    assert.equal(swissLogos.size, 24)
+    assert.equal(new Set(swissLogos.values()).size, 24)
+    assert.match(swissLogos.get("LEGION"), /\/legion\.png$/)
+    assert.match(swissLogos.get("Froglings"), /\/froglings\.png$/)
     await page.getByRole("button", { name: "Команды и составы", exact: true }).click()
     const rosters = page.locator(".event-teams li")
     await rosters.filter({ hasText: "Froglings" }).getByText(/Jikroy.*GH/).waitFor()
     assert.equal(await rosters.count(), 24)
     assert((await rosters.locator(".muted").allTextContents()).every((lineup) => lineup.split(" · ").length === 5))
+    const rosterLogos = await dreamLeagueLogos(rosters.locator(".team-identity"))
+    assert.equal(rosterLogos.get("IC x Insanity · Inner Circle"), swissLogos.get("Inner Circle"))
+    assert.deepEqual(new Set(rosterLogos.values()), new Set(swissLogos.values()))
     await page.getByRole("button", { name: "Плей-офф", exact: true }).click()
     await page.getByRole("heading", { name: "Матчи плей-офф", exact: true }).waitFor()
     await page.getByRole("button", { name: "Все матчи", exact: true }).click()
@@ -244,13 +267,26 @@ async function main() {
       hasText: /Xtreme Gaming.*Team Nemesis/s,
     }).first()
     await dreamLeagueOpener.getByText("Швейцарский этап · Раунд 1", { exact: true }).waitFor()
+    assert.deepEqual(await dreamLeagueLogos(page.locator(".tracker-series summary .team-identity")), swissLogos)
     await dreamLeagueOpener.locator("summary").click()
     await dreamLeagueOpener.getByRole("link", { name: /Карта 1/ }).click()
-    await page.getByRole("heading", { level: 1 }).getByText("Team Nemesis").waitFor()
+    const openerHeading = page.getByRole("heading", { level: 1 })
+    await openerHeading.getByText("Team Nemesis").waitFor()
+    assert.deepEqual(await dreamLeagueLogos(openerHeading.locator(".team-identity")), new Map([
+      ["Xtreme Gaming", swissLogos.get("Xtreme Gaming")],
+      ["Team Nemesis", swissLogos.get("Team Nemesis")],
+    ]))
     await page.getByRole("button", { name: "Статистика", exact: true }).click()
     const dreamLeagueStats = page.getByRole("table", { name: "Результаты прогнозов на сыгранных картах" })
     await dreamLeagueStats.getByRole("rowheader", { name: "POST · 1,25", exact: true }).waitFor()
     assert.equal(await dreamLeagueStats.getByRole("rowheader").count(), 5)
+    await page.getByRole("searchbox", { name: "Поиск по картам" }).fill("10100977")
+    const statsCards = page.locator(".history-panel tbody .team-identity")
+    await statsCards.first().waitFor()
+    assert.deepEqual(await dreamLeagueLogos(statsCards), new Map([
+      ["Xtreme Gaming", swissLogos.get("Xtreme Gaming")],
+      ["Team Nemesis", swissLogos.get("Team Nemesis")],
+    ]))
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
 
     const archive = await browser.newPage({ viewport: { width: 390, height: 844 } })

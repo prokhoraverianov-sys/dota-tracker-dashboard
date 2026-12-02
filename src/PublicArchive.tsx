@@ -3,6 +3,7 @@ import type { z } from "zod"
 import { ArchivedPrices } from "./ArchivedPrices"
 import type { Api } from "./api"
 import { type MapDTO, mapSchema, message } from "./contracts"
+import { DREAMLEAGUE } from "./dreamleague"
 import { ForecastCard } from "./ForecastCard"
 import { MapOutcome } from "./MapOutcome"
 import { evaluateMap, mapStages, retrospectiveForecast, stageNames } from "./map-outcome"
@@ -11,6 +12,7 @@ import { TournamentWorkbooks } from "./StatsHelp"
 import { mainTournament, TournamentPicker } from "./TournamentPicker"
 import { TrackedReport } from "./TrackedReport"
 import { Back, Empty, Header, Notice } from "./ui"
+import { TeamIdentity } from "./VisualIdentity"
 import { isResultRoute, loadVerifiedResults, verifiedView } from "./verified-results"
 import "./history-presentation.css"
 
@@ -45,7 +47,15 @@ function ArchiveCard({ path }: { readonly path: string }) {
   return (
     <>
       <Header
-        title={`${map.team_a} — ${map.team_b}`}
+        title={
+          map.tournament === DREAMLEAGUE.name ? (
+            <>
+              <TeamIdentity name={map.team_a} /> — <TeamIdentity name={map.team_b} />
+            </>
+          ) : (
+            `${map.team_a} — ${map.team_b}`
+          )
+        }
         subtitle={`${map.tournament ?? ""} · Карта ${map.map_number ?? "—"}`}
       />
       {map.play_status === "unplayed" ? (

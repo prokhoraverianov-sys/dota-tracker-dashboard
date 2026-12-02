@@ -8,6 +8,8 @@ import {
   Swords,
 } from "lucide-react"
 import { type ReactNode, useId } from "react"
+import { TeamLogoTournament } from "./VisualIdentity"
+
 export function Notice({
   children,
   error = false,
@@ -41,7 +43,7 @@ export function Header({
   subtitle,
   children,
 }: {
-  readonly title: string
+  readonly title: ReactNode
   readonly subtitle: string
   readonly children?: ReactNode
 }) {
@@ -133,7 +135,7 @@ export function Shell({
         </div>
       </header>
       <main id={mainId} tabIndex={-1}>
-        {children}
+        <TeamLogoTournament.Provider value={tournament}>{children}</TeamLogoTournament.Provider>
       </main>
     </div>
   )

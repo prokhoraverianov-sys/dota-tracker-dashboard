@@ -1,5 +1,7 @@
 // Presentation-only team assets. Sources: public/team-logos/sources.json.
 // Previous team names are not automatically treated as current identity aliases.
+import { DREAMLEAGUE } from "./dreamleague"
+
 type TeamAsset = {
   readonly key: string
   readonly aliases: readonly string[]
@@ -34,6 +36,34 @@ const teams: readonly TeamAsset[] = [
   { key: "do-konca", aliases: ["DO KONCA"] },
 ]
 
+// These marks follow the organizer's current entrant list for this event.
+const dreamLeagueTeams = {
+  "1win": ["1w Team", "1win Team", "1w"],
+  aurora: ["Aurora Gaming"],
+  cyberhero: [],
+  "do-konca": [],
+  froglings: [],
+  gamerlegion: [],
+  huligani: [],
+  "inner-circle": ["IC x Insanity", "Inner Circle x Insanity", "IC x Insanity · Inner Circle"],
+  legion: [],
+  lgd: ["LGD Gaming"],
+  "natus-vincere": ["NAVI", "Na’Vi"],
+  og: [],
+  parivision: [],
+  playtime: [],
+  rise: ["RISE Esports"],
+  "team-liquid": ["Liquid"],
+  "team-lynx": ["Lynx"],
+  "team-nemesis": ["Nemesis"],
+  "team-resilience": ["Resilience"],
+  "team-spirit": ["Spirit"],
+  "team-tidebound": ["Tidebound"],
+  "team-yandex": ["Yandex"],
+  "xtreme-gaming": ["Xtreme"],
+  "yellow-submarine": ["YeS"],
+}
+
 function normalize(value: string): string {
   return value
     .trim()
@@ -47,12 +77,19 @@ const byName = new Map(
     team.explicitKeyOnly ? [] : team.aliases.map((name) => [normalize(name), team] as const),
   ),
 )
+const dreamLeagueByName = new Map(
+  Object.entries(dreamLeagueTeams).flatMap(([key, aliases]) =>
+    [key, ...aliases].map((alias) => [normalize(alias), `${DREAMLEAGUE.key}/${key}.png`] as const),
+  ),
+)
 
-export function teamLogo(name: string, teamKey?: string): string | undefined {
+export function teamLogo(name: string, teamKey?: string, tournament?: string): string | undefined {
+  const scoped = tournament === DREAMLEAGUE.key ? dreamLeagueByName.get(normalize(name)) : undefined
   const team = (teamKey ? byKey.get(normalize(teamKey)) : undefined) ?? byName.get(normalize(name))
-  if (!team?.file) return undefined
+  const file = scoped ?? team?.file
+  if (!file) return undefined
   const base = import.meta.env?.BASE_URL ?? "/dota-tracker-dashboard/"
-  return `${base}team-logos/${team.file}`
+  return `${base}team-logos/${file}`
 }
 
 export function teamInitials(name: string): string {
