@@ -2,6 +2,7 @@ import { useState } from "react"
 import type { Api } from "./api"
 import type { Catalog } from "./contracts"
 import { SavedStats } from "./SavedStats"
+import { TournamentWorkbooks } from "./StatsHelp"
 import { mainTournament, TournamentPicker } from "./TournamentPicker"
 import { TournamentStats } from "./TournamentStats"
 import { TrackedReport } from "./TrackedReport"
@@ -23,6 +24,7 @@ export function StatsPage({
   return (
     <div className="report-view statistics-view">
       <Header title="Статистика" subtitle="Результаты карт и точность прогнозов PRE и POST." />
+      <TournamentWorkbooks />
       <TournamentPicker
         api={api}
         value={selected}

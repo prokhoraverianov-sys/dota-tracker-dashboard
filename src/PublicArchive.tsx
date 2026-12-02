@@ -7,10 +7,12 @@ import { ForecastCard } from "./ForecastCard"
 import { MapOutcome } from "./MapOutcome"
 import { evaluateMap, mapStages, retrospectiveForecast, stageNames } from "./map-outcome"
 import { Schedule } from "./Schedule"
+import { TournamentWorkbooks } from "./StatsHelp"
 import { mainTournament, TournamentPicker } from "./TournamentPicker"
 import { TrackedReport } from "./TrackedReport"
 import { Back, Empty, Header, Notice } from "./ui"
 import { isResultRoute, loadVerifiedResults, verifiedView } from "./verified-results"
+import "./history-presentation.css"
 
 const archiveReader: Pick<Api, "request"> = {
   async request<T>(path: string, schema: z.ZodType<T>, body?: unknown) {
@@ -152,7 +154,7 @@ export function PublicArchive({
           archive
         />
       ) : (
-        <>
+        <div className={section === "/stats" ? "report-view statistics-view" : undefined}>
           <Header
             title={
               section === "/stats"
@@ -163,6 +165,7 @@ export function PublicArchive({
             }
             subtitle="Опубликованные карты и прогнозы."
           />
+          {section === "/stats" && <TournamentWorkbooks />}
           <TournamentPicker
             api={archiveReader}
             value={selected}
@@ -175,7 +178,7 @@ export function PublicArchive({
             initialSearch={filters.get("series") ?? ""}
             stats={section === "/stats"}
           />
-        </>
+        </div>
       )}
     </>
   )

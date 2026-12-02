@@ -27,6 +27,127 @@
   background: color-mix(in srgb, var(--mint) 11%, var(--surface));
   border-color: color-mix(in srgb, var(--mint) 34%, var(--line));
 }
+.stats-workbooks {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sidebar);
+}
+.stats-workbooks ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.stats-workbooks a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 40px;
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--small-radius);
+  background: var(--raised);
+  text-decoration: none;
+}
+.stats-workbooks a:hover {
+  border-color: var(--cyan);
+}
+.metric-help {
+  min-width: 0;
+}
+.metric-help-trigger {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s1);
+  min-height: 28px;
+  width: fit-content;
+  padding: var(--s1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  list-style: none;
+  text-align: left;
+  white-space: normal;
+}
+.metric-help-trigger::-webkit-details-marker {
+  display: none;
+}
+.metric-help-trigger:hover > span:first-child,
+.metric-help[open] .metric-help-trigger > span:first-child,
+.metric-help:has(:popover-open) .metric-help-trigger > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.metric-help .metric-help-icon {
+  flex: 0 0 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: var(--cyan);
+  text-align: center;
+  font-size: 10px;
+  line-height: 14px;
+}
+.metric-help > p {
+  max-width: 40ch;
+  margin-top: var(--s1);
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: normal;
+}
+.metric-help-popover {
+  position: fixed;
+  inset: auto var(--s3) var(--s3);
+  width: min(340px, calc(100vw - 24px));
+  margin: 0 auto;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--cyan);
+  border-radius: var(--small-radius);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 8px 28px #0008;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: normal;
+}
+.metric-help-title {
+  margin-bottom: var(--s1);
+  color: var(--cyan);
+  font-weight: 600;
+}
+@supports (position-area: bottom span-right) {
+  @media (min-width: 681px) {
+    .metric-help-popover {
+      inset: auto;
+      margin: var(--s2);
+      position-area: bottom span-right;
+      position-try-fallbacks:
+        flip-inline,
+        flip-block,
+        flip-block flip-inline;
+    }
+  }
+}
+.stage-summary > h2 {
+  margin-bottom: var(--s4);
+  padding: var(--s4) var(--s5) 0;
+  font-size: 17px;
+}
+.stats-map-help {
+  padding: 0 var(--s5) var(--s3);
+  font-size: 13px;
+}
+.stats-map-help .metric-help > p {
+  max-width: 64ch;
+}
 .report-view .report-filters {
   margin: 0;
   padding: var(--s3) var(--s4);
@@ -385,5 +506,23 @@
 @media (prefers-reduced-motion: reduce) {
   .report-view .history-row {
     transition: none;
+  }
+}
+.statistics-view .report-counts:where(:has(.metric-help)) > div {
+  flex-direction: row;
+  align-items: start;
+}
+.statistics-view .report-counts:where(:has(.metric-help)) > div > strong {
+  padding-top: var(--s1);
+}
+@media (max-width: 680px) {
+  .statistics-view .report-counts:has(.metric-help) {
+    grid-template-columns: 1fr;
+  }
+  .stage-summary .report-table {
+    min-width: 720px;
+  }
+  .stage-summary .report-table th:first-child {
+    width: 114px;
   }
 }

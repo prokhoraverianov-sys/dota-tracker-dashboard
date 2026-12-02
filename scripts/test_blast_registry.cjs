@@ -5,6 +5,7 @@ const { buildSync } = require("esbuild")
 const registry = require("../public/data/verified-results.json")
 const archive = require("../public/data/completed-forecasts.json")
 const prices = require("../src/polymarket-api-prices.json")
+const phases = require("../src/tournament-phases.json")
 const config = require("./tournaments.json")
 
 const key = "blast-slam-ix"
@@ -76,20 +77,58 @@ assert.equal(spirit.duration_seconds, 1614)
 assert.equal(spirit.winner, "B")
 console.log("BLAST Slam IX: 58 exact result and retrospective forecast bindings verified")
 
-const bracketModule = new Module(__filename, module)
-bracketModule.paths = module.paths
-bracketModule._compile(buildSync({
-  absWorkingDir: path.resolve(__dirname, ".."),
-  entryPoints: ["src/playoff-bracket.ts"],
-  bundle: true, write: false, platform: "node", format: "cjs", packages: "external",
-}).outputFiles[0].text, __filename)
-const { blastPlayoffBracket } = bracketModule.exports
+// Organizer map order and winners, cross-checked with OpenDota durations.
+const playoff = {
+  10100688: [[9106031971, "A", 2822], [9106095670, "A", 2734]],
+  10100689: [[9106185090, "B", 3476], [9106299101, "B", 2526]],
+  10100690: [[9107528607, "A", 1793], [9107641265, "A", 1932]],
+  10100691: [[9107740595, "B", 2577], [9107847360, "A", 3508], [9107983470, "B", 2094]],
+  10100692: [[9106419982, "A", 1946], [9106504478, "A", 2676]],
+  10100693: [[9107297741, "B", 2873], [9107359353, "A", 3064], [9107450956, "B", 1408]],
+  10100694: [[9109105100, "A", 2378], [9109229252, "A", 2160]],
+  10100695: [[9108830554, "B", 3155], [9108943260, "B", 3276]],
+  10100696: [[9110288553, "B", 2943], [9110425693, "A", 4745], [9110595705, "A", 1704]],
+  10100697: [[9110755125, "A", 3294], [9110886933, "A", 2849], [9111004946, "B", 2106],
+    [9111100243, "B", 4995], [9111239590, "A", 2742]],
+}
+for (const [sid, source] of Object.entries(playoff)) {
+  const seriesId = `cs-10003480-${sid}`
+  const series = event.series[seriesId]
+  assert.ok(series.finished, seriesId)
+  assert.equal(series.phase, phases[seriesId], seriesId)
+  assert.deepEqual(series.maps.map((row) => row.map_number), source.map((_, i) => i + 1), seriesId)
+  assert.deepEqual(series.maps.map((row) => [Number(row.steam_match_id), row.winner, row.duration_seconds]), source, seriesId)
+  for (const row of series.maps) {
+    assert.ok(!seen.has(row.steam_match_id), row.steam_match_id)
+    seen.add(row.steam_match_id)
+  }
+}
+assert.equal(Object.keys(event.series).length, 34)
+assert.equal(seen.size, 84)
+assert.equal(event.series["cs-10003480-10100697"].best_of, 5)
+console.log("BLAST Slam IX: all 84 maps in 34 series, including 26 exact playoff results verified")
+
+function compile(entryPoint) {
+  const compiled = new Module(__filename, module)
+  compiled.paths = module.paths
+  compiled._compile(buildSync({
+    absWorkingDir: path.resolve(__dirname, ".."),
+    entryPoints: [entryPoint],
+    bundle: true, write: false, platform: "node", format: "cjs", packages: "external",
+    define: { "import.meta.env.BASE_URL": '"/"' },
+  }).outputFiles[0].text, __filename)
+  return compiled.exports
+}
+
+const { blastPlayoffBracket } = compile("src/playoff-bracket.ts")
 const slot = (number) => `cs-10003480-${number}`
 const lookup = (bracket, number) => bracket.find((item) => item.id === slot(number))
 const startingBracket = blastPlayoffBracket([])
 assert.equal(startingBracket.length, 10)
 assert.deepEqual(lookup(startingBracket, 10100692).teams.map((team) => team.name), ["Team Yandex", null])
-assert.equal(lookup(startingBracket, 10100690).teams[0].source, "Проигравший · Полуфинал верхней сетки 2")
+assert.equal(lookup(startingBracket, 10100691).teams[0].source, "Проигравший · Полуфинал верхней сетки 2")
+assert.equal(lookup(startingBracket, 10100691).title, "Четвертьфинал нижней сетки 1")
+assert.equal(lookup(startingBracket, 10100690).title, "Четвертьфинал нижней сетки 2")
 assert.equal(lookup(startingBracket, 10100697).bestOf, 5)
 
 function fixture(number, team_a, team_b, winners) {
@@ -119,6 +158,43 @@ const played = blastPlayoffBracket([
 assert.deepEqual(lookup(played, 10100688).teams.map(({ score, winner }) => [score, winner]), [[0, false], [2, true]])
 assert.deepEqual(lookup(played, 10100688).maps.map(({ number }) => number), [1, 2])
 assert.deepEqual(lookup(played, 10100692).teams.map((team) => team.name), ["Team Yandex", "Aurora Gaming"])
-assert.deepEqual(lookup(played, 10100690).teams.map((team) => team.name), ["Team Liquid", "GamerLegion"])
+assert.deepEqual(lookup(played, 10100691).teams.map((team) => team.name), ["Team Liquid", "GamerLegion"])
 assert.equal(lookup(played, 10100697).status, "playing", "a 2:1 BO5 is still in progress")
 console.log("BLAST playoff bracket: all slots, verified advances, cross-seeding and BO5 checked")
+
+const { verifiedView } = compile("src/verified-results.ts")
+const lowerSemi = slot(10100694)
+const lowerSemiResult = event.series[lowerSemi]
+const [gameOne, gameTwo] = lowerSemiResult.maps
+const post = archive["e3-p-r05-m001"].find((card) => card.map_number === 4).post
+const wrongMapTwo = {
+  map_id: 298,
+  map_number: 2,
+  series_id: lowerSemi,
+  revision: 2,
+  label: "BLAST Slam IX · Карта 2",
+  tournament: event.name,
+  team_a: lowerSemiResult.team_a,
+  team_b: lowerSemiResult.team_b,
+  rosters: { team_a: [], team_b: [] },
+  pre: null,
+  post: { ...post, map_id: 298, draft_external_game_id: `steam:${gameOne.steam_match_id}` },
+  result: {
+    winner: gameOne.winner,
+    duration_seconds: gameOne.duration_seconds,
+    steam_match_id: gameOne.steam_match_id,
+    settled_at_utc: gameOne.started_at_utc,
+  },
+}
+verifiedView(`/series/${lowerSemi}/maps/2`, wrongMapTwo, Promise.resolve([registry, {}]))
+  .then((projected) => {
+    assert.equal(projected.result.steam_match_id, "9109229252")
+    assert.equal(projected.result.duration_seconds, gameTwo.duration_seconds)
+    assert.equal(projected.post, null, "map 2 must not borrow map 1's draft forecast")
+    assert.equal(projected.result_conflict, undefined)
+    console.log("BLAST 1win–PARIVISION map 2 displays its own result without map 1's POST")
+  })
+  .catch((error) => {
+    console.error(error)
+    process.exitCode = 1
+  })

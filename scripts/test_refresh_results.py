@@ -64,6 +64,13 @@ class ResultSyncTest(unittest.TestCase):
         sync.enrich(event, schedule, {"11": league(11, 100000, "A")})
         self.assertFalse(any(s["maps"] for s in event["series"].values()))
 
+    def test_generic_provider_stage_preserves_verified_round(self):
+        saved = {**series(), "phase": "Плей-офф · Гранд-финал"}
+        event = {"name": "Tournament", "series": {"final": saved}}
+        fixture = {**series(), "series_id": "final", "phase": "Плей-офф"}
+        sync.enrich(event, {"series": [fixture]}, {})
+        self.assertEqual(saved["phase"], "Плей-офф · Гранд-финал")
+
     def test_settlement_rechecks_slot_and_reads_back_without_rewriting(self):
         row = {**result(4, 9095836436, "B", 100000), "source_url": "https://www.opendota.com/matches/9095836436"}
         card = {"map_id": 44, "map_number": 4, "series_id": "final", "team_a": "PARIVISION", "team_b": "Team Spirit",

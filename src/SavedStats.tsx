@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { z } from "zod"
 import type { Api } from "./api"
 import { message } from "./contracts"
+import { MetricHelp } from "./StatsHelp"
 import { Empty, Header, Notice } from "./ui"
 
 const numeric = z.union([z.string(), z.number()]).nullable()
@@ -63,15 +64,21 @@ export function SavedStats({ api }: { readonly api: Api }) {
             <div>
               <span className="stage">{row.stage === "pre_match" ? "PRE" : "POST"}</span>
               <h2>{row.model_version}</h2>
-              <p className="muted">
-                {row.engine} · {row.validation_status}
-              </p>
+              <MetricHelp label={`${row.engine} · ${row.validation_status ?? "статус не указан"}`}>
+                Движок, которым рассчитаны прогнозы, и статус проверки этой версии модели.
+              </MetricHelp>
             </div>
-            <span className="badge">{row.maps} карт в истории</span>
+            <MetricHelp label={`${row.maps} карт в истории`}>
+              Уникальные карты с сохранённым прогнозом этой версии и фазы. Число включает карты, по
+              которым ещё нет результата.
+            </MetricHelp>
           </div>
           <div className="stats-metrics">
             <div>
-              <span>Победитель</span>
+              <MetricHelp label="Победитель">
+                Верные прогнозы победителя, делённые на число карт с выбором модели и известным
+                исходом.
+              </MetricHelp>
               <strong>
                 {row.winner_accuracy == null
                   ? "Нет оценки"
@@ -82,7 +89,10 @@ export function SavedStats({ api }: { readonly api: Api }) {
               </small>
             </div>
             <div>
-              <span>Ошибка длительности · MAE</span>
+              <MetricHelp label="Ошибка длительности · MAE">
+                Среднее абсолютное отклонение прогноза от фактической длительности в минутах. Чем
+                меньше, тем ближе прогнозы к результатам.
+              </MetricHelp>
               <strong>
                 {row.duration_mae_seconds == null
                   ? "Нет оценки"
@@ -91,7 +101,10 @@ export function SavedStats({ api }: { readonly api: Api }) {
               <small>{row.duration_scored} карт с прогнозом и результатом</small>
             </div>
             <div>
-              <span>Тотал</span>
+              <MetricHelp label="Тотал">
+                Доля верных прогнозов «дольше» или «короче» заданного порога. При точном совпадении
+                с порогом фиксируется возврат отдельно от оценки.
+              </MetricHelp>
               <strong>
                 {row.total_accuracy == null
                   ? "Нет оценки"

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { type CompletedMatch, winnerPrediction } from "./reporting"
+import { MetricHelp } from "./StatsHelp"
 import { TeamIdentity } from "./VisualIdentity"
 
 const days = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok", dateStyle: "short" })
@@ -53,19 +54,36 @@ export function ReportBreakdown({ items }: { readonly items: readonly CompletedM
         </p>
         <dl className="report-kpis">
           <div>
-            <dt>Сдвиг вероятности</dt>
+            <dt>
+              <MetricHelp label="Сдвиг вероятности">
+                Число карт, на которых POST изменил вероятность победы команды. Выбор команды при
+                этом мог остаться прежним.
+              </MetricHelp>
+            </dt>
             <dd>{probabilityChanges.length}</dd>
           </div>
           <div>
-            <dt>Смена фаворита</dt>
+            <dt>
+              <MetricHelp label="Смена фаворита">
+                Число карт, на которых модель после драфта выбрала другую команду.
+              </MetricHelp>
+            </dt>
             <dd>{flips.length}</dd>
           </div>
           <div>
-            <dt>POST исправил PRE</dt>
+            <dt>
+              <MetricHelp label="POST исправил PRE">
+                Число карт с известным исходом, где PRE ошибся, а POST угадал победителя.
+              </MetricHelp>
+            </dt>
             <dd>{fixed}</dd>
           </div>
           <div>
-            <dt>POST потерял попадание</dt>
+            <dt>
+              <MetricHelp label="POST потерял попадание">
+                Число карт с известным исходом, где PRE угадал победителя, а POST ошибся.
+              </MetricHelp>
+            </dt>
             <dd>{regressed}</dd>
           </div>
         </dl>
@@ -76,7 +94,12 @@ export function ReportBreakdown({ items }: { readonly items: readonly CompletedM
           <table className="compact-stats-table">
             <thead>
               <tr>
-                <th scope="col">Допустимая ошибка</th>
+                <th scope="col">
+                  <MetricHelp label="Допустимая ошибка">
+                    Число прогнозов, попавших в указанный интервал отклонения, из всех карт с
+                    прогнозной и фактической длительностью в этой фазе.
+                  </MetricHelp>
+                </th>
                 <th scope="col">PRE</th>
                 <th scope="col">POST</th>
               </tr>
@@ -138,7 +161,12 @@ export function ReportBreakdown({ items }: { readonly items: readonly CompletedM
             <thead>
               <tr>
                 <th scope="col">{view === "date" ? "Дата по Бангкоку" : "Команда"}</th>
-                <th scope="col">Карт</th>
+                <th scope="col">
+                  <MetricHelp label="Карт">
+                    Число карт за день или с участием выбранной команды, включая карты без оценки
+                    прогноза.
+                  </MetricHelp>
+                </th>
                 <th scope="col">PRE</th>
                 <th scope="col">POST</th>
               </tr>

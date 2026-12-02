@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import type { z } from "zod"
 import type { Api } from "./api"
 import { type MapDTO, message, postDraftWeights, scheduleSchema } from "./contracts"
@@ -8,6 +8,7 @@ import { StageVerdict } from "./MapOutcome"
 import { evaluateMap, mapStages, stageNames } from "./map-outcome"
 import { decimalPrice, reportPrice } from "./report-price"
 import { minutes } from "./reporting"
+import { MetricHelp } from "./StatsHelp"
 import { tournamentPhase } from "./tournament-phase"
 import { Empty, Notice } from "./ui"
 import { TeamIdentity } from "./VisualIdentity"
@@ -20,20 +21,51 @@ function StageStats({
   readonly maps: MapDTO[]
   readonly showStartingBank: boolean
 }) {
+  const titleId = useId()
   const scenarios = ["pre", ...postDraftWeights] as const
   return (
-    <section className="panel report-comparison-panel">
+    <section className="panel report-comparison-panel stage-summary">
+      <h2 id={titleId}>Результаты прогнозов на сыгранных картах</h2>
       <div className="table-scroll">
-        <table className="report-table">
-          <caption>Результаты прогнозов на сыгранных картах</caption>
+        <table className="report-table" aria-labelledby={titleId}>
           <thead>
             <tr>
-              <th>Прогноз</th>
-              <th>Зашло</th>
-              <th>Не зашло</th>
-              <th>Ср. котировка PRE / POST</th>
-              <th>Итоговый банк</th>
-              <th>Точность оригиналов в фазе</th>
+              <th scope="col">
+                <MetricHelp label="Прогноз">
+                  PRE рассчитывается до драфта. POST учитывает полный драфт карты. Вес рядом с POST
+                  определяет силу его влияния на прогноз победителя.
+                </MetricHelp>
+              </th>
+              <th scope="col">
+                <MetricHelp label="Зашло">
+                  Число карт, где выбранная моделью команда победила. Включает поздние и
+                  восстановленные прогнозы.
+                </MetricHelp>
+              </th>
+              <th scope="col">
+                <MetricHelp label="Не зашло">
+                  Число карт, где выбранная моделью команда проиграла. Включает поздние и
+                  восстановленные прогнозы.
+                </MetricHelp>
+              </th>
+              <th scope="col">
+                <MetricHelp label="Ср. котировка PRE / POST">
+                  Среднее десятичных коэффициентов на выбранные команды в фазе сценария. Под средним
+                  указаны число карт с такой ценой и число цен из истории рынка.
+                </MetricHelp>
+              </th>
+              <th scope="col">
+                <MetricHelp label="Итоговый банк">
+                  Условный остаток от $100. На карту с подтверждённой котировкой приходится $20. При
+                  попадании прибыль равна $20 × (коэффициент − 1), при промахе убыток $20.
+                </MetricHelp>
+              </th>
+              <th scope="col">
+                <MetricHelp label="Точность оригиналов в фазе">
+                  Доля попаданий среди исходных прогнозов, записанных в подтверждённом окне своей
+                  фазы. Для POST это окно от полного драфта до начала игры.
+                </MetricHelp>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -92,12 +124,6 @@ function StageStats({
           </tbody>
         </table>
       </div>
-      <p className="footnote">
-        «Зашло» и «Не зашло» включают поздние и восстановленные расчёты. Для банка используются
-        котировки PRE до драфта и котировки POST после полного драфта. Ретроспективные котировки
-        сверены с историей рынка и временем драфта. Начальный банк каждого сценария $100, условная
-        ставка $20.
-      </p>
     </section>
   )
 }
@@ -175,15 +201,34 @@ export function TrackedReport({
           <div className="report-counts">
             <div>
               <strong>{played.length}</strong>
-              <span>карт с результатом</span>
+              {stats ? (
+                <MetricHelp label="карт с результатом">
+                  Сыгранные карты с подтверждённым результатом в пределах выбранного турнира.
+                </MetricHelp>
+              ) : (
+                <span>карт с результатом</span>
+              )}
             </div>
             <div>
               <strong>{playable.length - played.length}</strong>
-              <span>слотов без результата</span>
+              {stats ? (
+                <MetricHelp label="слотов без результата">
+                  Карты в расписании, для которых ещё нет подтверждённого результата.
+                </MetricHelp>
+              ) : (
+                <span>слотов без результата</span>
+              )}
             </div>
             <div>
               <strong>{all.length - playable.length}</strong>
-              <span>карт отпали по счёту</span>
+              {stats ? (
+                <MetricHelp label="карт отпали по счёту">
+                  Карты, которые стали не нужны после победы в серии. Например, третья карта при
+                  счёте 2:0.
+                </MetricHelp>
+              ) : (
+                <span>карт отпали по счёту</span>
+              )}
             </div>
           </div>
           {stats && (
@@ -202,6 +247,15 @@ export function TrackedReport({
                 />
               </label>
             </div>
+            {stats && (
+              <div className="stats-map-help">
+                <MetricHelp label="Как читать прогнозы по картам">
+                  Стадия показывает группу или раунд плей-офф. Под победителем указана фактическая
+                  длительность. PRE показывает выбор до драфта, POST — выбор по полному драфту с
+                  весом 0,25. Поздние и восстановленные расчёты подписаны в строке карты.
+                </MetricHelp>
+              </div>
+            )}
             {visible.length ? (
               <div className="table-scroll">
                 <table className="report-table">

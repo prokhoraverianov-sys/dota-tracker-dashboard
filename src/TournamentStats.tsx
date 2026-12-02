@@ -7,6 +7,7 @@ import { query } from "./domain"
 import { ReportBreakdown } from "./ReportBreakdown"
 import { ReportProvenance, ReportToolbar } from "./ReportShared"
 import { emptyFilters, tournamentHistorySchema, tournamentStatsSchema } from "./reporting"
+import { MetricHelp } from "./StatsHelp"
 import { Empty, Notice } from "./ui"
 export function TournamentStats({
   api,
@@ -76,15 +77,22 @@ export function TournamentStats({
           <div className="report-counts">
             <div>
               <strong>{data.completed_maps}</strong>
-              <span>завершённых карт</span>
+              <MetricHelp label="завершённых карт">
+                Все завершённые карты, которые входят в выбранный диапазон дат и команд.
+              </MetricHelp>
             </div>
             <div>
               <strong>{data.paired_maps}</strong>
-              <span>карт с парой PRE + POST</span>
+              <MetricHelp label="карт с парой PRE + POST">
+                Завершённые карты, для которых есть оба расчёта и можно сравнить прогнозы до и после
+                драфта.
+              </MetricHelp>
             </div>
             <div>
               <strong>{data.completed_maps - data.paired_maps}</strong>
-              <span>без полного сравнения</span>
+              <MetricHelp label="без полного сравнения">
+                Завершённые карты, по которым отсутствует хотя бы один из двух прогнозов.
+              </MetricHelp>
             </div>
           </div>
           <ReportProvenance data={data.provenance} />
@@ -94,17 +102,19 @@ export function TournamentStats({
                 <caption>Точность и длительность</caption>
                 <thead>
                   <tr>
-                    <th>Что сравниваем</th>
-                    <th>PRE · до драфта</th>
-                    <th>POST · после драфта</th>
+                    <th scope="col">Что сравниваем</th>
+                    <th scope="col">PRE · до драфта</th>
+                    <th scope="col">POST · после драфта</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td>
-                      Победитель угадан
-                      <small className="metric-note">Верные прогнозы / карты с прогнозом</small>
-                    </td>
+                    <th scope="row">
+                      <MetricHelp label="Победитель угадан">
+                        Верные прогнозы победителя, делённые на число карт с прогнозом и известным
+                        исходом.
+                      </MetricHelp>
+                    </th>
                     {[data.pre, data.post].map((stage, index) => (
                       <td key={index === 0 ? "pre" : "post"}>
                         <strong>
@@ -119,12 +129,12 @@ export function TournamentStats({
                     ))}
                   </tr>
                   <tr>
-                    <td>
-                      Средняя ошибка длительности
-                      <small className="metric-note">
-                        Насколько прогноз в среднем отличается от факта; меньше лучше
-                      </small>
-                    </td>
+                    <th scope="row">
+                      <MetricHelp label="Средняя ошибка длительности">
+                        Среднее абсолютное отклонение от фактической длительности в минутах. Чем
+                        меньше, тем ближе прогнозы к результатам.
+                      </MetricHelp>
+                    </th>
                     {[data.pre, data.post].map((stage, index) => (
                       <td key={index === 0 ? "pre" : "post"}>
                         <strong>
@@ -137,12 +147,14 @@ export function TournamentStats({
                     ))}
                   </tr>
                   <tr>
-                    <td>
-                      Контрольный тотал {data.pre.control_total_minutes} минут
-                      <small className="metric-note">
-                        Угадано больше / меньше порога. Это не линия букмекера.
-                      </small>
-                    </td>
+                    <th scope="row">
+                      <MetricHelp
+                        label={`Контрольный тотал ${data.pre.control_total_minutes} минут`}
+                      >
+                        Число верных прогнозов «дольше» или «короче» фиксированного контрольного
+                        порога и их доля среди оценённых карт.
+                      </MetricHelp>
+                    </th>
                     {[data.pre, data.post].map((stage, index) => (
                       <td key={index === 0 ? "pre" : "post"}>
                         <strong>

@@ -164,6 +164,20 @@ export function projectResult(card: MapDTO, entry: Entry, archive?: MapDTO): Map
         fact.steam_match_id &&
         previous.steam_match_id !== fact.steam_match_id))
   ) {
+    // A settled API card can carry the complete result of a different map in the series.
+    const otherMap = entry.series.maps.find(
+      (map) =>
+        map.map_number !== number &&
+        map.steam_match_id &&
+        map.steam_match_id === previous.steam_match_id &&
+        map.duration_seconds === previous.duration_seconds &&
+        (order === 1 ? map.winner === previous.winner : map.winner !== previous.winner),
+    )
+    if (entry.series.finished && fact.steam_match_id && otherMap) {
+      const clean = blankCard(entry, number)
+      const saved = archive?.result?.steam_match_id === fact.steam_match_id ? archive : undefined
+      return projectResult(clean, entry, saved)
+    }
     return {
       ...card,
       result_conflict: "Исход, длительность или Steam Match ID расходятся с реестром.",

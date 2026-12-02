@@ -49,6 +49,29 @@ async function main() {
       .filter({ has: page.getByText("карт с результатом", { exact: true }) })
     await completed.getByText("66", { exact: true }).waitFor()
     const summary = page.getByRole("table", { name: "Результаты прогнозов на сыгранных картах" })
+    const workbookNav = page.getByRole("navigation", { name: "Турнирные таблицы" })
+    for (const [name, target] of [
+      ["BLAST Slam IX", "1I-3A7ba_GCofTMm1rZTjP24k_5GlHt-xCaX6RxSisc0/edit#gid=1204429685"],
+      ["1win Essence III", "1IIQflogtraP8L-Jl8ZL8Q_ltMJm4TgWzM5XTHxqNAz8/edit#gid=1204429685"],
+      ["1win Essence III · Play-In", "1IIQflogtraP8L-Jl8ZL8Q_ltMJm4TgWzM5XTHxqNAz8/edit#gid=2026112602"],
+      ["PARI Universe", "1MB3IqnQjt7GzjwRHnKq_kaAGbBpU6kNTPU_0veq8UG8/edit#gid=1204429685"],
+      ["DreamLeague Season 30", "1stV4fgklHyP4kqEk4JBtkYpbzAK0OBPXlhme7nTMeJc/edit#gid=1204429685"],
+    ]) {
+      const link = workbookNav.getByRole("link", { name, exact: true })
+      assert.equal(await link.getAttribute("href"), `https://docs.google.com/spreadsheets/d/${target}`)
+      assert.equal(await link.getAttribute("target"), "_blank")
+    }
+    const bankHelp = summary.locator(".metric-help").filter({ hasText: "Итоговый банк" })
+    const bankNote = bankHelp.getByText(/Условный остаток от \$100/)
+    assert.equal(await bankNote.isVisible(), false)
+    await bankHelp.getByRole("button").press("Enter")
+    await bankNote.waitFor()
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+    await bankHelp.getByRole("button").press("Escape")
+    await bankNote.waitFor({ state: "hidden" })
+    const accuracyHelp = summary.locator(".metric-help").filter({ hasText: "Точность оригиналов в фазе" })
+    await accuracyHelp.getByRole("button").click()
+    await accuracyHelp.getByText(/записанных в подтверждённом окне/).waitFor()
     for (const [label, wins, losses] of [
       ["PRE", 42, 24], ["POST · 0,25", 45, 21], ["POST · 0,5", 45, 21],
       ["POST · 1,0", 43, 23], ["POST · 1,25", 43, 23]
@@ -153,7 +176,22 @@ async function main() {
     assert.equal(await blastStats.getByRole("rowheader").count(), 5)
     const blastCount = page.locator(".report-counts > div")
       .filter({ has: page.getByText("карт с результатом", { exact: true }) })
-    assert(Number(await blastCount.locator("strong").textContent()) >= 58)
+    await blastCount.getByText("84", { exact: true }).waitFor()
+    assert.equal(await page.locator(".history-panel tbody tr").count(), 84)
+
+    home.hash = "/series/cs-10003480-10100694/maps/2?tournament=blast-slam-ix"
+    await page.goto(home.href)
+    const corrected = page.getByRole("region", { name: "Результат и прогнозы" })
+    await corrected.getByRole("link", { name: /Steam Match ID 9109229252/ }).waitFor()
+    await corrected.getByText("1w Team · 36:00", { exact: true }).waitFor()
+    await corrected.getByText("Ретроспективный расчёт", { exact: true }).waitFor()
+    assert.equal(await corrected.getByText(/Steam Match ID 9109105100/).count(), 0)
+
+    home.hash = "/series/cs-10003480-10100697/maps/5?tournament=blast-slam-ix"
+    await page.goto(home.href)
+    const final = page.getByRole("region", { name: "Результат и прогнозы" })
+    await final.getByRole("link", { name: /Steam Match ID 9111239590/ }).waitFor()
+    await final.getByText("Team Liquid · 45:42", { exact: true }).waitFor()
 
     home.hash = "/schedule?tournament=blast-slam-ix&view=groups"
     await page.goto(home.href)
@@ -210,8 +248,20 @@ async function main() {
     assert.equal(await dreamLeagueStats.getByRole("rowheader").count(), 5)
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
 
+    const archive = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    await archive.route("**/api/v1/auth/mode", (route) => route.abort())
+    home.hash = "/stats?tournament=blast-slam-ix"
+    await archive.goto(home.href)
+    const archiveWorkbooks = archive.getByRole("navigation", { name: "Турнирные таблицы" })
+    await archiveWorkbooks.getByRole("link", { name: "BLAST Slam IX", exact: true }).waitFor()
+    assert.equal(await archiveWorkbooks.getByRole("link").count(), 5)
+    const archiveBankHelp = archive.locator(".stage-summary .metric-help").filter({ hasText: "Итоговый банк" })
+    await archiveBankHelp.getByRole("button").click()
+    await archiveBankHelp.getByText(/Условный остаток от \$100/).waitFor()
+    await archive.close()
+
     assert.deepEqual(errors, [], "Unhandled application error on the published site")
-    console.log("Dashboard passed: 1win/BLAST results, DreamLeague rosters, Swiss, map card and scenarios, CLOB odds and mobile layout.")
+    console.log("Dashboard passed: 1win and BLAST results, DreamLeague schedule, statistics links and help, exact map forecasts and mobile layout.")
   } finally {
     await browser.close()
   }

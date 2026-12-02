@@ -528,8 +528,10 @@ def enrich(event, schedule, rows):
         if not series["maps"]:
             series["starts_at_utc"] = new["starts_at_utc"]
         phase = fixture.get("phase") or slots.get(sid, {}).get("phase")
-        if isinstance(phase, str) and phase.strip():
-            series["phase"] = phase.strip()
+        if isinstance(phase, str) and (phase := phase.strip()):
+            current_phase = series.get("phase") or ""
+            if not current_phase.startswith(f"{phase} · "):
+                series["phase"] = phase
         if fixture.get("group"):
             series["group"] = fixture["group"]
 

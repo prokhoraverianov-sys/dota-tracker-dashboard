@@ -1,6 +1,7 @@
 import { archiveMatch, tournamentArchive } from "./archive"
 import { time } from "./domain"
-import type { CompletedMatch, Provenance } from "./reporting"
+import { type CompletedMatch, type Provenance, sheetUrl } from "./reporting"
+import { MetricHelp } from "./StatsHelp"
 
 export function ArchiveStats({
   items,
@@ -31,21 +32,41 @@ export function ArchiveStats({
         </p>
         <dl className="report-kpis">
           <div>
-            <dt>Цены на обе команды</dt>
+            <dt>
+              <MetricHelp label="Цены на обе команды">
+                Карты с сохранёнными коэффициентами на победу каждой команды из числа карт,
+                сопоставленных с архивом.
+              </MetricHelp>
+            </dt>
             <dd>
               {winners} / {matched.length}
             </dd>
           </div>
           <div>
-            <dt>Тотал · обе стороны</dt>
+            <dt>
+              <MetricHelp label="Тотал · обе стороны">
+                Карты, для которых сохранены порог длительности и оба коэффициента — на «больше» и
+                на «меньше».
+              </MetricHelp>
+            </dt>
             <dd>{twoSided}</dd>
           </div>
           <div>
-            <dt>Тотал · одна сторона</dt>
+            <dt>
+              <MetricHelp label="Тотал · одна сторона">
+                Карты с сохранённым порогом длительности и ровно одним коэффициентом на «больше» или
+                «меньше».
+              </MetricHelp>
+            </dt>
             <dd>{oneSided}</dd>
           </div>
           <div>
-            <dt>Без цены на тотал</dt>
+            <dt>
+              <MetricHelp label="Без цены на тотал">
+                Карты, где архив не сохранил пригодную пару из порога и хотя бы одного коэффициента
+                на длительность.
+              </MetricHelp>
+            </dt>
             <dd>{matched.length - twoSided - oneSided}</dd>
           </div>
         </dl>
@@ -61,11 +82,7 @@ export function ArchiveStats({
             Пять сценариев со стартом $100 и фиксированными $20 на карту. В сводке котировки PRE
             фиксируются до первого пика или бана, а котировки POST — после полного драфта.
           </p>
-          <a
-            href="https://docs.google.com/spreadsheets/d/1MB3IqnQjt7GzjwRHnKq_kaAGbBpU6kNTPU_0veq8UG8/edit#gid=1204429685"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <a href={`${sheetUrl}#gid=1204429685`} target="_blank" rel="noreferrer">
             Открыть сводку турнира ↗
           </a>
         </section>
