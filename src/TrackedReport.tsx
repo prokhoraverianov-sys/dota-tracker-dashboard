@@ -3,6 +3,7 @@ import type { z } from "zod"
 import type { Api } from "./api"
 import { type MapDTO, message, postDraftWeights, scheduleSchema } from "./contracts"
 import { mapPath, percent, query, time } from "./domain"
+import { DREAMLEAGUE, dreamLeaguePhase } from "./dreamleague"
 import { StageVerdict } from "./MapOutcome"
 import { evaluateMap, mapStages, stageNames } from "./map-outcome"
 import { decimalPrice, reportPrice } from "./report-price"
@@ -12,7 +13,13 @@ import { Empty, Notice } from "./ui"
 import { TeamIdentity } from "./VisualIdentity"
 import { postWeightLabel, weightedPost } from "./weighted-post"
 
-function StageStats({ maps }: { readonly maps: MapDTO[] }) {
+function StageStats({
+  maps,
+  showStartingBank,
+}: {
+  readonly maps: MapDTO[]
+  readonly showStartingBank: boolean
+}) {
   const scenarios = ["pre", ...postDraftWeights] as const
   return (
     <section className="panel report-comparison-panel">
@@ -50,6 +57,10 @@ function StageStats({ maps }: { readonly maps: MapDTO[] }) {
               const mean = prices.length
                 ? prices.reduce((sum, q) => sum + q.value, 0) / prices.length
                 : null
+              const profitCents = prices.reduce(
+                (sum, q) => sum + (q.won ? Math.round(2000 * (q.value - 1)) : -2000),
+                0,
+              )
               return (
                 <tr key={stage}>
                   <th scope="row">{label}</th>
@@ -65,15 +76,8 @@ function StageStats({ maps }: { readonly maps: MapDTO[] }) {
                     </small>
                   </td>
                   <td>
-                    {prices.length
-                      ? `$${decimalPrice(
-                          100 +
-                            prices.reduce(
-                              (sum, q) => sum + (q.won ? Math.round(2000 * (q.value - 1)) : -2000),
-                              0,
-                            ) /
-                              100,
-                        )}`
+                    {prices.length || showStartingBank
+                      ? `$${decimalPrice(100 + profitCents / 100)}`
                       : "—"}
                   </td>
                   <td>
@@ -146,11 +150,13 @@ export function TrackedReport({
   const playable = all.filter(({ map }) => map.play_status !== "unplayed")
   const played = playable.filter(({ map }) => map.result && !map.result_conflict)
   const livePhases = new Map(data?.event?.slots.map((slot) => [slot.series_id, slot.phase]))
-  const phaseFor = (series: (typeof all)[number]["series"]) =>
-    tournamentPhase(
-      series.series_id,
-      series.phase ?? livePhases.get(series.series_id) ?? series.group?.name,
-    )
+  const dreamLeague = tournament === DREAMLEAGUE.key
+  const phaseFor = (series: (typeof all)[number]["series"]) => {
+    const source = series.phase ?? livePhases.get(series.series_id) ?? series.group?.name
+    return dreamLeague
+      ? dreamLeaguePhase(series.series_id, series.starts_at_utc, series.best_of, source)
+      : tournamentPhase(series.series_id, source)
+  }
   const terms = search.toLocaleLowerCase("ru").trim().split(/\s+/).filter(Boolean)
   const visible = playable.filter(({ map, series }) => {
     const label =
@@ -180,7 +186,9 @@ export function TrackedReport({
               <span>карт отпали по счёту</span>
             </div>
           </div>
-          {stats && <StageStats maps={played.map((item) => item.map)} />}
+          {stats && (
+            <StageStats maps={played.map((item) => item.map)} showStartingBank={dreamLeague} />
+          )}
           <section className="panel history-panel">
             <div className="panel-heading">
               <h2>Карты турнира</h2>

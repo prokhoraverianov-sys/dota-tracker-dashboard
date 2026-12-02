@@ -67,9 +67,10 @@ export function MapWorkspace({
   const draft = editorLocked ? baseline : (editedDraft ?? baseline)
   const dirty = editedDraft !== null && JSON.stringify(editedDraft) !== JSON.stringify(baseline)
   const pollPath = mapPath(map)
-  const pollable = !unplayed && (!map.result || (!map.post && !recorded))
+  const waitingForLine = map.post?.post_draft_quote_status === "waiting_for_line"
+  const pollable = !unplayed && (!map.result || waitingForLine || (!map.post && !recorded))
   const preProblem = preForecastBlock(map)
-  const pollInterval = !map.result && !map.post ? 2_000 : 15_000
+  const pollInterval = waitingForLine || (!map.result && !map.post) ? 2_000 : 15_000
   useEffect(() => {
     setDirty(dirty && !editorLocked)
     if (dirty) localStorage.setItem(key, JSON.stringify(editedDraft))
@@ -91,6 +92,7 @@ export function MapWorkspace({
               !latest.result_conflict &&
               current.post?.post_draft_quotes?.length &&
               latest.post?.snapshot_id === current.post.snapshot_id &&
+              latest.post.post_draft_quote_status !== "window_missed" &&
               !latest.post.post_draft_quotes?.length
             )
               return { ...latest, post: current.post }

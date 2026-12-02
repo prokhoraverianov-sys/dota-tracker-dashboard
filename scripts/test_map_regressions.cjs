@@ -350,10 +350,41 @@ async function verifyExpiredPostQuote(browser, home) {
     })
     await page.clock.fastForward(2_000)
     const postQuote = post.getByRole("region", { name: "Котировки POST", exact: true })
-    await postQuote.getByText("Котировки POST не получены в течение 10 секунд.", { exact: true }).waitFor()
+    await postQuote.getByText("Котировки POST в подтверждённом окне не найдены.", { exact: true }).waitFor()
     assert.equal(await postQuote.locator("time").count(), 0)
     await post.getByText("Снимки котировок", { exact: true }).click()
     await post.getByText("Polymarket · Карта · справочно", { exact: true }).waitFor()
+  })
+}
+
+async function verifyPostQuoteAfterLineReopens(browser, home) {
+  await openCard(browser, home, "/maps/100043", async (page, fixture) => {
+    const pre = page.locator(".forecast-card.pre")
+    const post = page.locator(".forecast-card.post")
+    const quote = post.getByRole("region", { name: "Котировки POST", exact: true })
+    await post.getByText("Прогноз ещё не сохранён", { exact: true }).waitFor()
+    fixture.receivePost({ ...forecast, post_draft_quote_status: "waiting_for_line", post_draft_quotes: [] })
+    await page.clock.fastForward(2_000)
+    await quote.getByText("Ждём котировки победителя карты после драфта.", { exact: true }).waitFor()
+    await pre.getByText("Котировки PRE", { exact: true }).click()
+    const preQuote = pre.locator('time[datetime="2026-11-12T12:55:08Z"]')
+    await preQuote.waitFor()
+    assert.equal(await quote.locator("time").count(), 0)
+    const reopenedAt = "2026-11-12T13:12:34Z"
+    fixture.receivePost({ ...forecast, post_draft_quote_within_target: false, post_draft_quotes: [{
+      ...forecast.post_draft_quotes[0], observed_at_utc: reopenedAt, provider_quote_at_utc: reopenedAt,
+      winner: { team_a: "2.10", team_b: "1.89" },
+    }] })
+    await page.clock.fastForward(2_000)
+    await quote.locator(`time[datetime="${reopenedAt}"]`).waitFor()
+    assert.match(await quote.innerText(), /2\.10.+1\.89.+через 18 с после последнего пика/s)
+    assert.equal(await quote.getByRole("link", { name: "Рынок ↗" }).getAttribute("href"), marketUrl)
+    await preQuote.waitFor()
+    await pre.getByText(/1\.80.+2\.20/).waitFor()
+    await pre.getByText(/61[,.]0%/).waitFor()
+    await post.locator(".probability-pair").getByText(/61[,.]0%/).waitFor()
+    await page.getByText(/Изменение котировок PRE → POST · Polymarket.+\+0,30.+-0,31/).waitFor()
+    assert.deepEqual(fixture.writes, [])
   })
 }
 
@@ -371,6 +402,16 @@ async function verifyPostQuoteAfterObservation(browser, home) {
     await quotes.getByText(/Справочный снимок после получения драфта/).waitFor()
     await quotes.locator(`time[datetime="${postPriceAt}"]`).waitFor()
     assert.doesNotMatch(await quotes.innerText(), /с после последнего пика/)
+    fixture.receivePost({
+      ...forecast, draft_completed_at_utc: null,
+      post_draft_pre_game_checked_at_utc: postPriceAt,
+      post_draft_phase_source_url: "https://cybersport.ru/fixture",
+    })
+    await page.clock.fastForward(15_000)
+    await quotes.getByText("Получены после подтверждения полного драфта и до начала игры.", { exact: true }).waitFor()
+    assert.equal(await quotes.getByText(/Справочный снимок/).count(), 0)
+    await quotes.locator(`time[datetime="${postPriceAt}"]`).waitFor()
+    await page.getByText(/Изменение котировок PRE → POST · Polymarket.+\+0,15.+-0,21/).waitFor()
   })
 }
 
@@ -409,9 +450,10 @@ async function main() {
       await verifySettledDeciderHistory(browser, home)
       await verifyLeonMapThree(browser, home)
       await verifyExpiredPostQuote(browser, home)
+      await verifyPostQuoteAfterLineReopens(browser, home)
       await verifyPostQuoteAfterObservation(browser, home)
       await verifyFinishedCard(browser, home)
-      console.log("Active market refresh and exact POST quotes verified for live import, manual save, and automatic capture; retrospective map 43 verified")
+      console.log("Active market refresh, delayed reopening, and exact POST quotes verified for live import, manual save, and automatic capture; retrospective map 43 verified")
     } finally {
       await browser.close()
     }

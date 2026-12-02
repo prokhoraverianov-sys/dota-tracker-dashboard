@@ -205,9 +205,41 @@ async function main() {
   assert.equal(reportPrice({ ...card, gameplay_started_at_utc: null }, "post", "B"), null)
   assert.equal(reportPrice({ ...card, gameplay_started_at_utc: stamp("11:59:45") }, "post", "B"), null)
   assert.equal(reportPrice({ ...card, post: { ...card.post, draft_external_game_id: "steam:1" } }, "post", "B"), null)
+  const reopenedQuote = { ...postQuote, observed_at_utc: stamp("11:59:51"), provider_quote_at_utc: stamp("11:59:51") }
+  const subsequentQuote = { ...reopenedQuote, observed_at_utc: stamp("11:59:55"), winner: { team_a: "2.32", team_b: "1.53" } }
+  const reopened = { ...card, post: { ...card.post, post_draft_quotes: [subsequentQuote, reopenedQuote] } }
+  assert.equal(reportPrice(reopened, "pre", "B").value, 1.82)
+  assert.equal(reportPrice(reopened, "post", "B").observedAt, reopenedQuote.observed_at_utc)
+  assert.deepEqual(reportPriceChange(reopened), { provider: "Polymarket", a: 0.25, b: -0.25, retrospective: false })
+  const liveReopened = { ...livePair, post: reopened.post }
+  assert.equal(reportPriceChange(liveReopened).a, 0.25)
+  assert.equal(reportPriceChange({ ...liveReopened, gameplay_started_at_utc: stamp("11:59:51") }), null)
+  const reportedEnd = { ...reopened, gameplay_started_at_utc: null, post: { ...reopened.post,
+    post_draft_game_started_at_utc: stamp("12:00:00"), post_draft_quote_within_target: false,
+  } }
+  assert.equal(reportPrice(mapSchema.parse(reportedEnd), "post", "B").observedAt, reopenedQuote.observed_at_utc)
+  assert.equal(reportPrice({ ...reportedEnd, gameplay_started_at_utc: stamp("11:59:51") }, "post", "B"), null)
+  const liveProof = mapSchema.parse({ ...reopened, gameplay_started_at_utc: null, post: {
+    ...reopened.post, draft_completed_at_utc: null,
+    post_draft_pre_game_checked_at_utc: stamp("11:59:51"),
+    post_draft_phase_source_url: "https://cybersport.ru/fixture",
+  } })
+  assert.equal(reportPrice(liveProof, "post", "B").observedAt, reopenedQuote.observed_at_utc)
+  assert.equal(evaluateMap(liveProof, "post").hit, true)
+  assert.equal(reportPriceChange({ ...livePair, post: liveProof.post }).a, 0.25)
+  assert.equal(reportPrice({ ...liveProof, gameplay_started_at_utc: stamp("11:59:51") }, "post", "B"), null)
+  assert.equal(reportPrice({ ...liveProof, post: { ...liveProof.post, draft_observed_at_utc: stamp("11:59:52") } }, "post", "B"), null)
+  for (const proofChange of [
+    { post_draft_pre_game_checked_at_utc: stamp("11:59:50") },
+    { post_draft_phase_source_url: "http://cybersport.ru/fixture" },
+    { post_draft_quote_status: "after_observation" },
+  ]) {
+    assert.equal(reportPrice({ ...liveProof, post: { ...liveProof.post, ...proofChange } }, "post", "B"), null)
+  }
   for (const rejected of [
     { ...postQuote, market_scope: "series" },
-    { ...postQuote, observed_at_utc: stamp("11:59:51") },
+    { ...postQuote, source_url: otherMap },
+    { ...postQuote, observed_at_utc: stamp("12:00:00") },
     { ...postQuote, provider_quote_at_utc: stamp("11:59:39") },
   ]) {
     assert.equal(reportPrice({ ...card, post: { ...card.post, post_draft_quotes: [rejected] } }, "post", "B"), null)

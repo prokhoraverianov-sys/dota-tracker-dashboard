@@ -1,6 +1,7 @@
 import { type DraftQuote, type Forecast, type MapDTO, postDraftWeights } from "./contracts"
 import { criterionLabels, readCriteria } from "./criteria"
 import { percent, time } from "./domain"
+import { postDraftPreGameCheckedAt } from "./map-outcome"
 import { OddsTable } from "./OddsTable"
 import { priceLabel, providerLabel, quoteSourceUrl } from "./odds"
 import { observedPostDraftQuotes, observedPreDecisionQuotes } from "./report-price"
@@ -93,7 +94,7 @@ export function ForecastCard({
 }) {
   const retrospective = forecast?.snapshot_id === "retrospective"
   const phaseQuotes =
-    stage === "POST" ? observedPostDraftQuotes(forecast) : observedPreDecisionQuotes(forecast)
+    stage === "POST" ? observedPostDraftQuotes(forecast, map) : observedPreDecisionQuotes(forecast)
   const polymarketQuotes = (forecast?.polymarket_quotes ?? []).filter(
     (quote) =>
       !phaseQuotes.some(
@@ -134,6 +135,10 @@ export function ForecastCard({
   const largestContribution = Math.max(0, ...criteria.map((row) => Math.abs(row.signed_logit)))
   const postQuoteStatus = forecast?.post_draft_quote_status
   const hasDraftTime = Number.isFinite(Date.parse(forecast?.draft_completed_at_utc ?? ""))
+  const preGameChecked = postDraftPreGameCheckedAt(forecast)
+  const observedBeforeGameplay = phaseQuotes.every(
+    (quote) => Date.parse(quote.observed_at_utc) <= preGameChecked,
+  )
   const preWindow =
     map.series_best_of === 3
       ? map.map_number === 3
@@ -236,8 +241,9 @@ export function ForecastCard({
                 <>
                   {!hasDraftTime && (
                     <p className="muted">
-                      Справочный снимок после получения драфта. Время последнего пика не
-                      подтверждено.
+                      {observedBeforeGameplay
+                        ? "Получены после подтверждения полного драфта и до начала игры."
+                        : "Справочный снимок после получения драфта. Время последнего пика не подтверждено."}
                     </p>
                   )}
                   {phaseQuotes.map((quote) => (
@@ -251,11 +257,13 @@ export function ForecastCard({
                 </>
               ) : (
                 <p className="muted">
-                  {postQuoteStatus === "window_missed"
-                    ? "Котировки POST не получены в течение 10 секунд."
-                    : postQuoteStatus === "draft_unverified"
-                      ? "Live-источник не подтвердил полный драфт."
-                      : "В исходной записи POST снимок котировок отсутствует."}
+                  {postQuoteStatus === "waiting_for_line"
+                    ? "Ждём котировки победителя карты после драфта."
+                    : postQuoteStatus === "window_missed"
+                      ? "Котировки POST в подтверждённом окне не найдены."
+                      : postQuoteStatus === "draft_unverified"
+                        ? "Live-источник не подтвердил полный драфт."
+                        : "В исходной записи POST снимок котировок отсутствует."}
                 </p>
               )}
             </section>

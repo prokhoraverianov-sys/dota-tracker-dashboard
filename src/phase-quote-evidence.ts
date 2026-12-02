@@ -7,6 +7,7 @@ interface ArchivedPhaseQuote {
   provider: string
   marketId: string
   marketUrl: string
+  marketScope?: string
   teamA: number
   teamB: number
   atA: string
@@ -28,6 +29,27 @@ const archivedQuotes: Readonly<Record<string, ArchivedMapQuotes | undefined>> = 
 
 function archiveTime(stamp: string | undefined) {
   return stamp && /(?:Z|\+00:00)$/.test(stamp) ? Date.parse(stamp) : Number.NaN
+}
+
+export function exactPolymarketSlug(
+  map: Pick<MapDTO, "map_number" | "series_best_of">,
+  sourceUrl: string,
+  allowSingleMapMoneyline: boolean,
+) {
+  if (!map.map_number) return null
+  const url = new URL(sourceUrl)
+  const eventSlug = url.pathname.split("/").filter(Boolean).at(-1)
+  const slug = url.searchParams.get("marketSlug") ?? eventSlug
+  if (slug?.endsWith(`-game${map.map_number}`)) return slug
+  if (
+    allowSingleMapMoneyline &&
+    map.series_best_of === 1 &&
+    map.map_number === 1 &&
+    slug === eventSlug
+  ) {
+    return slug ?? null
+  }
+  return null
 }
 
 export function isSettledDecider(map: MapDTO) {
@@ -62,7 +84,7 @@ export function archivedPhaseQuote(map: MapDTO, stage: MapStage) {
   const sourceUrl = quoteSourceUrl(quote.marketUrl, quote.provider)
   if (
     !sourceUrl ||
-    !new URL(sourceUrl).searchParams.get("marketSlug")?.endsWith(`-game${map.map_number}`)
+    !exactPolymarketSlug(map, sourceUrl, quote.marketScope === "single_map_moneyline")
   )
     return null
   if (![quote.teamA, quote.teamB].every((price) => Number.isFinite(price) && price > 1)) return null

@@ -182,8 +182,36 @@ async function main() {
     assert.equal(await historicalPost.locator("time").getAttribute("datetime"), "2026-11-26T10:10:07.000Z")
     await openingOutcome.getByText("Прогноз записан после подтверждённого окна POST", { exact: true }).waitFor()
 
+    home.hash = "/schedule?tournament=dreamleague-season-30"
+    await page.goto(home.href)
+    await page.getByRole("heading", { name: "DreamLeague Season 30", exact: true }).waitFor()
+    await page.getByRole("button", { name: "Швейцарский этап", exact: true }).click()
+    const swiss = page.getByRole("region", { name: "Таблица швейцарского этапа", exact: true })
+    await swiss.getByRole("button", { name: "Xtreme Gaming", exact: true }).waitFor()
+    assert.equal(await swiss.locator("tbody tr").count(), 24)
+    await page.getByRole("button", { name: "Команды и составы", exact: true }).click()
+    const rosters = page.locator(".event-teams li")
+    await rosters.filter({ hasText: "Froglings" }).getByText(/Jikroy.*GH/).waitFor()
+    assert.equal(await rosters.count(), 24)
+    assert((await rosters.locator(".muted").allTextContents()).every((lineup) => lineup.split(" · ").length === 5))
+    await page.getByRole("button", { name: "Плей-офф", exact: true }).click()
+    await page.getByRole("heading", { name: "Матчи плей-офф", exact: true }).waitFor()
+    await page.getByRole("button", { name: "Все матчи", exact: true }).click()
+    const dreamLeagueOpener = page.locator(".tracker-series").filter({
+      hasText: /Xtreme Gaming.*Team Nemesis/s,
+    }).first()
+    await dreamLeagueOpener.getByText("Швейцарский этап · Раунд 1", { exact: true }).waitFor()
+    await dreamLeagueOpener.locator("summary").click()
+    await dreamLeagueOpener.getByRole("link", { name: /Карта 1/ }).click()
+    await page.getByRole("heading", { level: 1 }).getByText("Team Nemesis").waitFor()
+    await page.getByRole("button", { name: "Статистика", exact: true }).click()
+    const dreamLeagueStats = page.getByRole("table", { name: "Результаты прогнозов на сыгранных картах" })
+    await dreamLeagueStats.getByRole("rowheader", { name: "POST · 1,25", exact: true }).waitFor()
+    assert.equal(await dreamLeagueStats.getByRole("rowheader").count(), 5)
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+
     assert.deepEqual(errors, [], "Unhandled application error on the published site")
-    console.log("Dashboard passed: 1win and BLAST results, exact map forecasts, groups, CLOB odds and mobile layout.")
+    console.log("Dashboard passed: 1win/BLAST results, DreamLeague rosters, Swiss, map card and scenarios, CLOB odds and mobile layout.")
   } finally {
     await browser.close()
   }

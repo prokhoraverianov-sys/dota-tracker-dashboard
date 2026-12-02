@@ -24,9 +24,11 @@ export type GroupStandingTable = {
 export function GroupTables({
   tables,
   onTeam,
+  swiss = false,
 }: {
   readonly tables: readonly GroupStandingTable[]
   readonly onTeam: (group: string, team: string) => void
+  readonly swiss?: boolean
 }) {
   return (
     <div className="playin-group-grid">
@@ -36,9 +38,11 @@ export function GroupTables({
             <div>
               <h2>{group.name}</h2>
               <p className="muted">
-                {group.complete
-                  ? "Все серии группы завершены"
-                  : "Текущее положение · группа не завершена"}
+                {swiss
+                  ? "Положение по победам в завершённых сериях"
+                  : group.complete
+                    ? "Все серии группы завершены"
+                    : "Текущее положение · группа не завершена"}
               </p>
             </div>
           </div>
@@ -49,8 +53,8 @@ export function GroupTables({
                 <tr>
                   <th scope="col">#</th>
                   <th scope="col">Команда</th>
-                  <th scope="col" title="Победы, ничьи, поражения">
-                    Серии В–Н–П
+                  <th scope="col" title={swiss ? "Победы, поражения" : "Победы, ничьи, поражения"}>
+                    {swiss ? "Серии В–П" : "Серии В–Н–П"}
                   </th>
                   <th scope="col">Карты</th>
                   <th scope="col">Разница</th>
@@ -75,7 +79,7 @@ export function GroupTables({
                         )}
                       </th>
                       <td>
-                        {row.won}–{row.drawn}–{row.lost}
+                        {swiss ? `${row.won}–${row.lost}` : `${row.won}–${row.drawn}–${row.lost}`}
                         <small className="metric-note">сыграно {row.played}</small>
                       </td>
                       <td>

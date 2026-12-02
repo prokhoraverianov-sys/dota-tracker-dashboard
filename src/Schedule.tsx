@@ -4,6 +4,7 @@ import type { z } from "zod"
 import type { Api } from "./api"
 import { message, scheduleSchema } from "./contracts"
 import { mapPath, mapStatus, query, time } from "./domain"
+import { DREAMLEAGUE, dreamLeaguePhase, dreamLeagueRosters } from "./dreamleague"
 import { EventOverview } from "./EventOverview"
 import { type GroupStanding, type GroupStandingTable, GroupTables } from "./GroupTables"
 import { MarketBoard } from "./MarketBoard"
@@ -24,9 +25,12 @@ const TournamentPrices = lazy(() =>
 
 type ScheduleData = z.infer<typeof scheduleSchema>
 type Series = ScheduleSeries
-type Section = "all" | "groups" | "playoff" | "markets"
+type Section = "all" | "groups" | "playoff" | "markets" | "teams"
+const swissGroup = { id: "dreamleague-swiss", name: "Таблица швейцарского этапа" }
 
 function groupFor(series: Series, phase: string) {
+  if (phase.startsWith("Швейцарский этап"))
+    return phase.endsWith("Тай-брейк") ? undefined : swissGroup
   if (series.group) return series.group
   const name = phase.match(/(?:^| · )(Группа [^·]+?)(?: · |$)/u)?.[1]
   return name ? { id: name, name } : undefined
@@ -172,7 +176,13 @@ export function Schedule({ api, tournament, navigate, view, archive }: ScheduleP
   return (
     <div className="schedule-page">
       <Header
-        title={selected === PLAY_IN_KEY ? "1win Essence III · Play-In" : "Расписание"}
+        title={
+          selected === DREAMLEAGUE.key
+            ? DREAMLEAGUE.name
+            : selected === PLAY_IN_KEY
+              ? "1win Essence III · Play-In"
+              : "Расписание"
+        }
         subtitle="Откройте серию для просмотра карт. Время UTC+7."
       />
       <TournamentPicker
@@ -259,8 +269,13 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
   }, [api, tournament, refresh])
 
   const slots = new Map(data?.event?.slots.map((slot) => [slot.series_id, slot.phase]))
-  const phaseOf = (match: Series) =>
-    tournamentPhase(match.series_id, match.phase ?? slots.get(match.series_id) ?? match.group?.name)
+  const dreamLeague = tournament === DREAMLEAGUE.key
+  const phaseOf = (match: Series) => {
+    const source = match.phase ?? slots.get(match.series_id) ?? match.group?.name
+    return dreamLeague
+      ? dreamLeaguePhase(match.series_id, match.starts_at_utc, match.best_of, source)
+      : tournamentPhase(match.series_id, source)
+  }
   const series = data?.series ?? []
   const groups = new Map<string, { name: string; matches: Series[] }>()
   for (const match of series) {
@@ -275,9 +290,16 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
   const groupMatches = groupEntries.flatMap(([, item]) => item.matches)
   const playoff = series.filter((match) => phaseOf(match).startsWith("Плей-офф"))
   const hasBracket = tournament === BLAST_TOURNAMENT
-  const allComplete = series.length > 0 && series.every((item) => seriesResult(item).done)
+  const allComplete =
+    (!dreamLeague || Date.now() >= DREAMLEAGUE.scheduleEndsAt) &&
+    series.length > 0 &&
+    series.every((item) => seriesResult(item).done)
   const active: Section =
-    view === "all" || view === "groups" || view === "playoff" || view === "markets"
+    view === "all" ||
+    view === "groups" ||
+    view === "playoff" ||
+    view === "markets" ||
+    (dreamLeague && view === "teams")
       ? view
       : groups.size
         ? "groups"
@@ -285,13 +307,20 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
   const teams = [...new Set(series.flatMap((item) => [item.team_a, item.team_b]))].sort((a, b) =>
     a.localeCompare(b),
   )
+  const participantByName = new Map(
+    data?.participants
+      ?.filter((item) => item.players.length === 5)
+      .map((item) => [item.name, item]),
+  )
   const visible = (active === "playoff" ? playoff : series)
     .filter((item) => {
       const phase = phaseOf(item)
       const matchGroup = groupFor(item, phase)
       return (
         (active !== "groups" ||
-          ((matchGroup || phase.startsWith("Групповой этап")) &&
+          ((matchGroup ||
+            phase.startsWith("Групповой этап") ||
+            phase.startsWith("Швейцарский этап")) &&
             (!group || matchGroup?.id === group))) &&
         (!team || item.team_a === team || item.team_b === team) &&
         (!date || (item.tournament_date ?? item.starts_at_utc.slice(0, 10)) === date)
@@ -307,7 +336,7 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
     })
 
   function filterGroup(next: string, name = "") {
-    setGroup(next)
+    setGroup(dreamLeague ? "" : next)
     setTeam(name)
     setDate("")
     window.requestAnimationFrame(() => matchesHeading.current?.focus())
@@ -320,9 +349,14 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
           {(
             [
               ["all", "Все матчи", true],
-              ["groups", "Группы", groups.size > 0],
-              ["playoff", "Плей-офф", hasBracket || playoff.length > 0],
+              [
+                "groups",
+                dreamLeague ? "Швейцарский этап" : "Группы",
+                dreamLeague || groups.size > 0,
+              ],
+              ["playoff", "Плей-офф", dreamLeague || hasBracket || playoff.length > 0],
               ["markets", "Котировки", true],
+              ["teams", "Команды и составы", dreamLeague],
             ] as const
           )
             .filter(([, , show]) => show)
@@ -344,7 +378,40 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
             ))}
         </fieldset>
       )}
-      {active === "markets" ? (
+      {active === "teams" ? (
+        <section className="panel section-card">
+          <h2>Команды и составы</h2>
+          <p className="muted">{dreamLeagueRosters.length} команд · позиции 1–5</p>
+          <ul className="event-teams">
+            {dreamLeagueRosters.map(([name, ...announced]) => {
+              const participant = participantByName.get(name)
+              return (
+                <li key={name}>
+                  <TeamIdentity
+                    name={name === "Inner Circle" ? "IC x Insanity · Inner Circle" : name}
+                    teamKey={name === "LEGION" ? "legion" : undefined}
+                    size="md"
+                  />
+                  <span className="muted">{(participant?.players ?? announced).join(" · ")}</span>
+                  {participant?.roster_source.startsWith("https://") && (
+                    <a href={participant.roster_source} target="_blank" rel="noreferrer">
+                      Источник состава ↗
+                    </a>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <div className="actions">
+            <a href={DREAMLEAGUE.source} target="_blank" rel="noreferrer">
+              ESL ↗
+            </a>
+            <a href={DREAMLEAGUE.rosterSource} target="_blank" rel="noreferrer">
+              Источник составов ↗
+            </a>
+          </div>
+        </section>
+      ) : active === "markets" ? (
         !data && busy ? (
           <Empty title="Загружаем котировки…" />
         ) : !data && error ? (
@@ -362,6 +429,12 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
           {active === "playoff" && hasBracket && (
             <PlayoffBracket matches={blastPlayoffBracket(playoff)} />
           )}
+          {active === "playoff" && dreamLeague && playoff.length === 0 && (
+            <Notice>
+              Плей-офф пройдёт 8–13 декабря. Восемь команд сыграют в сетке с выбыванием после
+              второго поражения. Пары появятся после швейцарского этапа. Гранд-финал · BO5.
+            </Notice>
+          )}
           {active === "groups" && groups.size > 0 && (
             <div className="schedule-groups">
               <div className="report-counts">
@@ -369,7 +442,7 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
                   <strong>
                     {new Set(groupMatches.flatMap((match) => [match.team_a, match.team_b])).size}
                   </strong>
-                  <span>команд · {groups.size} групп</span>
+                  <span>{dreamLeague ? "команд" : `команд · ${groups.size} групп`}</span>
                 </div>
                 <div>
                   <strong>
@@ -393,6 +466,7 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
                   groupStandings(id, item.name, item.matches),
                 )}
                 onTeam={filterGroup}
+                swiss={dreamLeague}
               />
               <p className="muted">
                 Положение по результатам серий. При равенстве показателей учитывайте тай-брейки
@@ -405,7 +479,9 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
               <div>
                 <h2 id={matchesId} ref={matchesHeading} tabIndex={-1}>
                   {active === "groups"
-                    ? "Матчи групп"
+                    ? dreamLeague
+                      ? "Матчи швейцарского этапа"
+                      : "Матчи групп"
                     : active === "playoff"
                       ? "Матчи плей-офф"
                       : "Матчи турнира"}
@@ -419,7 +495,7 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
                 </p>
               </div>
               <div className="schedule-filters">
-                {active === "groups" && (
+                {active === "groups" && !dreamLeague && (
                   <select
                     aria-label="Группа"
                     value={group}
@@ -472,7 +548,7 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
             ))}
             {!busy && !visible.length && data && <Empty title="Серий по выбранным условиям нет" />}
           </section>
-          {data?.event && (
+          {data?.event && !dreamLeague && (
             <details className="panel tournament-details">
               <summary>Участники, составы и источники</summary>
               <EventOverview event={data.event} />

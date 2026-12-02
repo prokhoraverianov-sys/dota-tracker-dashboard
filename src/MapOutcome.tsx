@@ -1,6 +1,6 @@
 import type { MapDTO } from "./contracts"
 import { time } from "./domain"
-import { evaluateMap, mapStages, stageNames } from "./map-outcome"
+import { evaluateMap, mapStages, postDraftPhaseEnd, stageNames } from "./map-outcome"
 import {
   decimalPrice,
   originalPostAfterVerifiedWindow,
@@ -20,7 +20,7 @@ export function StageVerdict({
   const timingNote =
     stage === "post" &&
     forecast === map.post &&
-    !map.gameplay_started_at_utc &&
+    !Number.isFinite(postDraftPhaseEnd(map)) &&
     originalPostAfterVerifiedWindow(map)
       ? "Прогноз записан после подтверждённого окна POST"
       : note

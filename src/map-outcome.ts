@@ -1,4 +1,5 @@
 import type { Forecast, MapDTO } from "./contracts"
+import { quoteSourceUrl } from "./odds"
 import { archivedPhaseQuote, isSettledDecider } from "./phase-quote-evidence"
 
 export type MapStage = "pre" | "post"
@@ -117,6 +118,26 @@ export function hasVerifiedPreCapture(map: MapDTO, forecast: Forecast) {
   )
 }
 
+export function postDraftPhaseEnd(
+  map: MapDTO,
+  forecast: Omit<Forecast, "map_id"> | null = map.post,
+) {
+  return Math.min(
+    ...[map.gameplay_started_at_utc, forecast?.post_draft_game_started_at_utc]
+      .map((value) => Date.parse(value ?? ""))
+      .filter(Number.isFinite),
+  )
+}
+
+export function postDraftPreGameCheckedAt(forecast: Omit<Forecast, "map_id"> | null) {
+  if (
+    forecast?.post_draft_quote_status !== "captured" ||
+    !quoteSourceUrl(forecast.post_draft_phase_source_url ?? null)
+  )
+    return Number.NaN
+  return Date.parse(forecast.post_draft_pre_game_checked_at_utc ?? "")
+}
+
 function forecastTimingNote(map: MapDTO, stage: MapStage, forecast: Forecast) {
   const saved = Date.parse(forecast.created_at_utc)
   if (!Number.isFinite(saved)) return "Время прогноза не подтверждено"
@@ -131,13 +152,19 @@ function forecastTimingNote(map: MapDTO, stage: MapStage, forecast: Forecast) {
         : "PRE записан до подтверждённого окна"
     return Math.max(saved, decision) < window.end ? "" : "PRE записан после подтверждённого окна"
   }
-  const draft = Date.parse(forecast.draft_completed_at_utc ?? "")
-  const gameplay = Date.parse(map.gameplay_started_at_utc ?? "")
+  const checked = postDraftPreGameCheckedAt(forecast)
+  const draft = Date.parse(
+    forecast.draft_completed_at_utc ??
+      (Number.isFinite(checked) ? forecast.draft_observed_at_utc : null) ??
+      "",
+  )
+  const gameplay = postDraftPhaseEnd(map, forecast)
   const end = Date.parse(map.result?.ended_at_utc ?? "")
   if (saved >= end) return "После окончания карты"
   if (saved >= gameplay) return "После начала игры"
   if (saved < draft) return "До подтверждения полного драфта"
-  return Number.isFinite(draft) && Number.isFinite(gameplay)
+  return Number.isFinite(draft) &&
+    ((!!forecast.draft_completed_at_utc && Number.isFinite(gameplay)) || saved <= checked)
     ? ""
     : "Окно сразу после драфта не подтверждено"
 }

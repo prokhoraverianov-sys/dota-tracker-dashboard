@@ -14,5 +14,18 @@
       "leon_league_ids": [1970324837038918],
       "leon_event_ids": [1970324854455573, 1970324854455328]
     }
+  },
+  {
+    "key": "dreamleague-season-30",
+    "name": "DreamLeague Season 30",
+    "league_id": 20635,
+    "stage_id": 10003743,
+    "bracket_ids": [10011697, 10011698],
+    "markets": {
+      "starts_at_utc": "2026-12-02T00:00:00Z",
+      "ends_at_utc": "2026-12-14T00:00:00Z",
+      "polymarket_query": "DreamLeague",
+      "polymarket_competitions": ["DreamLeague Group Stage", "DreamLeague Playoffs"]
+    }
   }
 ]

@@ -108,8 +108,18 @@ export const forecastSchema = z.object({
   pre_window_opened_at_utc: z.string().nullish(),
   post_draft_quotes: z.array(draftQuoteSchema).optional(),
   post_draft_quote_status: z
-    .enum(["captured", "after_observation", "window_missed", "draft_unverified"])
+    .enum([
+      "captured",
+      "after_observation",
+      "waiting_for_line",
+      "window_missed",
+      "draft_unverified",
+    ])
     .nullish(),
+  post_draft_game_started_at_utc: z.string().nullish(),
+  post_draft_pre_game_checked_at_utc: z.string().nullish(),
+  post_draft_phase_source_url: z.string().nullish(),
+  post_draft_quote_within_target: z.boolean().nullish(),
   polymarket_quotes: z
     .array(
       z.object({
@@ -232,6 +242,15 @@ export type EventOverviewDTO = z.infer<typeof eventOverviewSchema>
 export const scheduleGroupSchema = z.object({ id: z.string().min(1), name: z.string().min(1) })
 export const scheduleSchema = z.object({
   tournaments: z.array(z.object({ key: z.string(), name: z.string() })).optional(),
+  participants: z
+    .array(
+      z.object({
+        name: z.string(),
+        players: z.array(z.string()),
+        roster_source: z.string().url(),
+      }),
+    )
+    .optional(),
   event: eventOverviewSchema.nullish(),
   tournament: z.string().nullable(),
   refreshed_at_utc: z.string().nullable(),

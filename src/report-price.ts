@@ -4,10 +4,12 @@ import {
   hasVerifiedPreCapture,
   type MapStage,
   originalPreForecast,
+  postDraftPhaseEnd,
+  postDraftPreGameCheckedAt,
   preForecastWindow,
 } from "./map-outcome"
 import { providerLabel, quoteSourceUrl } from "./odds"
-import { archivedPhaseQuote, isSettledDecider } from "./phase-quote-evidence"
+import { archivedPhaseQuote, exactPolymarketSlug, isSettledDecider } from "./phase-quote-evidence"
 
 const formatter = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 2,
@@ -36,26 +38,41 @@ function validQuote(quote: DraftQuote) {
   )
 }
 
-export function observedPostDraftQuotes(forecast: Omit<Forecast, "map_id"> | null) {
+export function observedPostDraftQuotes(forecast: Omit<Forecast, "map_id"> | null, map: MapDTO) {
   const draft = Date.parse(
     forecast?.draft_completed_at_utc ?? forecast?.draft_observed_at_utc ?? "",
   )
-  return (forecast?.post_draft_quotes ?? []).filter((quote) => {
-    const { observed, provider } = quoteTimes(quote)
-    if (!validQuote(quote) || !(observed >= draft && observed - draft <= 10_000)) return false
-    const requested = Date.parse(quote.request_started_at_utc ?? "")
-    const requestInWindow = requested >= draft && requested <= observed
-    const source = providerLabel(quote.provider)
-    if (source === "LEON") {
-      return quote.observation_method === "leon_event_line" && requestInWindow
-    }
-    return (
-      provider >= draft ||
-      (source === "Polymarket" &&
-        quote.observation_method === "polymarket_rest_book" &&
-        requestInWindow)
-    )
-  })
+  const gameplay = postDraftPhaseEnd(map, forecast)
+  return (forecast?.post_draft_quotes ?? [])
+    .filter((quote) => {
+      const { observed, provider } = quoteTimes(quote)
+      if (!validQuote(quote) || !(observed >= draft)) return false
+      if (observed >= gameplay) return false
+      const requested = Date.parse(quote.request_started_at_utc ?? "")
+      const requestInWindow = requested >= draft && requested <= observed
+      const source = providerLabel(quote.provider)
+      if (source === "LEON") {
+        return quote.observation_method === "leon_event_line" && requestInWindow
+      }
+      if (source !== "Polymarket") return provider >= draft
+      return (
+        !!exactPolymarketMap(map, quote) &&
+        (provider >= draft ||
+          (quote.observation_method === "polymarket_rest_book" && requestInWindow))
+      )
+    })
+    .sort((a, b) => quoteTimes(a).observed - quoteTimes(b).observed)
+}
+
+function reportablePostDraftQuotes(map: MapDTO) {
+  const forecast = map.post
+  const actualDraft = Date.parse(forecast?.draft_completed_at_utc ?? "")
+  const actualWindow =
+    Number.isFinite(actualDraft) && (!map.result || Number.isFinite(postDraftPhaseEnd(map)))
+  const checked = postDraftPreGameCheckedAt(forecast)
+  return observedPostDraftQuotes(forecast, map).filter(
+    (quote) => actualWindow || quoteTimes(quote).observed <= checked,
+  )
 }
 
 export function observedPreDecisionQuotes(forecast: Omit<Forecast, "map_id"> | null) {
@@ -72,13 +89,10 @@ export function observedPreDecisionQuotes(forecast: Omit<Forecast, "map_id"> | n
   )
 }
 
-function exactPolymarketMap(mapNumber: number | null, quote: DraftQuote) {
-  if (!mapNumber || providerLabel(quote.provider) !== "Polymarket") return null
+function exactPolymarketMap(map: MapDTO, quote: DraftQuote) {
+  if (providerLabel(quote.provider) !== "Polymarket") return null
   const source = quoteSourceUrl(quote.source_url, quote.provider)
-  if (!source) return null
-  const url = new URL(source)
-  const slug = url.searchParams.get("marketSlug") ?? url.pathname.split("/").filter(Boolean).at(-1)
-  return slug?.endsWith(`-game${mapNumber}`) ? slug : null
+  return source ? exactPolymarketSlug(map, source, quote.market_scope === "map") : null
 }
 
 function capturedPreQuotes(map: MapDTO) {
@@ -95,7 +109,7 @@ function capturedPreQuotes(map: MapDTO) {
   return observedPreDecisionQuotes(map.pre).filter((quote) => {
     const observed = quoteTimes(quote).observed
     return (
-      !!exactPolymarketMap(map.map_number, quote) &&
+      !!exactPolymarketMap(map, quote) &&
       (!Number.isFinite(start) || observed >= start) &&
       (!window || (observed >= window.start && observed < window.end))
     )
@@ -119,8 +133,7 @@ function phaseQuotes(map: MapDTO, stage: MapStage) {
       const decision = Date.parse(original.pre_decision_at_utc ?? original.created_at_utc)
       if (!(Math.max(saved, decision) < window.end)) return []
       return observedPreDecisionQuotes(original).filter(
-        (quote) =>
-          exactPolymarketMap(map.map_number, quote) && quoteTimes(quote).observed < window.end,
+        (quote) => exactPolymarketMap(map, quote) && quoteTimes(quote).observed < window.end,
       )
     }
     if (
@@ -139,9 +152,7 @@ function phaseQuotes(map: MapDTO, stage: MapStage) {
       return observed >= window.start && observed < window.end
     })
   }
-  if (!hasVerifiedDraft(map) || !map.post?.draft_completed_at_utc) return []
-  const gameplay = Date.parse(map.gameplay_started_at_utc ?? "")
-  return observedPostDraftQuotes(map.post).filter((quote) => quoteTimes(quote).observed < gameplay)
+  return hasVerifiedDraft(map) ? reportablePostDraftQuotes(map) : []
 }
 
 function historicalDeciderPre(map: MapDTO) {
@@ -184,14 +195,14 @@ export function reportPriceChange(map: MapDTO) {
   const pre = map.result ? phaseQuotes(map, "pre") : capturedPreQuotes(map)
   const post = map.result
     ? phaseQuotes(map, "post")
-    : map.post?.draft_completed_at_utc && map.post.post_draft_quote_status === "captured"
-      ? observedPostDraftQuotes(map.post)
+    : map.post?.post_draft_quote_status === "captured"
+      ? reportablePostDraftQuotes(map)
       : []
   for (const quote of pre) {
-    const market = exactPolymarketMap(map.map_number, quote)
+    const market = exactPolymarketMap(map, quote)
     if (!market) continue
     const second = post.find((candidate) => {
-      if (exactPolymarketMap(map.map_number, candidate) !== market) return false
+      if (exactPolymarketMap(map, candidate) !== market) return false
       return !candidate.event_id || !quote.event_id || candidate.event_id === quote.event_id
     })
     if (second) {
