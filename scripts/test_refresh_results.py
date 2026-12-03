@@ -182,6 +182,71 @@ class ResultSyncTest(unittest.TestCase):
         sync.enrich(archive,{"series":[wrong]},rows)
         self.assertEqual(archive,before)
 
+    def test_new_tournament_binds_unnamed_steam_teams_to_verified_game(self):
+        def ref(kind, id_):
+            return {"type": kind, "id": str(id_)}
+
+        def relation(kind, id_):
+            return {"data": ref(kind, id_)}
+
+        fixture = {**series(), "best_of": 1, "series_id": "cs-5001-191", "source_match_id": "191"}
+        bracket = {
+            "data": {**ref("match", 191), "relationships": {
+                "stage": relation("stage", 5001),
+                "participant1": relation("match_participant", 1),
+                "participant2": relation("match_participant", 2),
+                "games": {"data": [ref("match_game", 71)]},
+            }},
+            "included": [
+                {**ref("match_participant", 1), "relationships": {"team": relation("team", 10)}},
+                {**ref("match_participant", 2), "relationships": {"team": relation("team", 20)}},
+                {**ref("team", 10), "attributes": {"title": "PARIVISION"}},
+                {**ref("team", 20), "attributes": {"title": "Team Spirit"}},
+                {**ref("match_game", 71), "attributes": {
+                    "externalApiId": "555", "participant1Score": 0, "participant2Score": 1,
+                }},
+            ],
+        }
+        stats = {
+            "data": [{"attributes": {"externalId": 555, "internalId": 71, "position": 1,
+                                     "status": 4, "winner": 2, "startedAt": 100000, "duration": 300},
+                      "relationships": {"radiantTeam": relation("dota2_team", 1),
+                                        "direTeam": relation("dota2_team", 2)}}],
+            "included": [
+                {**ref("dota2_team", 1), "attributes": {"title": "PARIVISION", "internalId": "10", "externalId": "10"}},
+                {**ref("dota2_team", 2), "attributes": {"title": "Spirit", "internalId": "20", "externalId": "20"}},
+            ],
+        }
+
+        def read(url):
+            if url.endswith("/matches/191?with_details=1"):
+                return bracket
+            self.assertIn("filter%5BexternalApiIds%5D=555", url)
+            return stats
+
+        unnamed = {k: v for k, v in league(555, 100000).items() if not k.endswith("_name")}
+        event = {"name": "New tournament", "series": {fixture["series_id"]: fixture}}
+        sync.fill_from_bracket(event, {"series": [fixture]}, 5001, {"555": unnamed}, read)
+        self.assertEqual(fixture["maps"][0]["steam_match_id"], "555")
+        self.assertEqual(fixture["maps"][0]["winner"], "B")
+        self.assertTrue(fixture["finished"])
+
+        for change in ({"radiant_win": True}, {"duration": 301}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "disagrees with game stats"):
+                sync.source_maps({**fixture, "maps": []}, "191", 5001, {"555": {**unnamed, **change}}, {}, read)
+        stats["data"][0]["attributes"].update(position=2, startedAt=90000)
+        self.assertEqual(sync.source_maps({**fixture, "maps": []}, "191", 5001, {"555": unnamed}, {}, read),
+                         fixture["maps"])
+        stats["data"][0]["attributes"]["position"] = 1
+        stats["included"][1]["attributes"].pop("externalId")
+        with self.assertRaisesRegex(ValueError, "timing or winning side disagrees"):
+            sync.source_maps({**fixture, "maps": []}, "191", 5001, {"555": unnamed}, {}, read)
+        with self.assertRaisesRegex(ValueError, "disagree with verified teams"):
+            sync.source_maps({**fixture, "maps": []}, "191", 5001, {"555": unnamed}, {"team spirit": {99}}, read)
+        stats["included"][1]["attributes"]["externalId"] = "99"
+        with self.assertRaisesRegex(ValueError, "Steam team ID disagrees"):
+            sync.source_maps({**fixture, "maps": []}, "191", 5001, {"555": unnamed}, {}, read)
+
     def test_dreamleague_grand_final_gets_bo5_when_source_publishes_its_match(self):
         event = next(row for row in sync.registrations(sync.REGISTRY)
                      if row["key"] == "dreamleague-season-30")

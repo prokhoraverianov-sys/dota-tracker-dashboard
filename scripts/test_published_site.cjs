@@ -247,6 +247,10 @@ async function main() {
     const swiss = page.getByRole("region", { name: "Таблица швейцарского этапа", exact: true })
     await swiss.getByRole("button", { name: "Xtreme Gaming", exact: true }).waitFor()
     assert.equal(await swiss.locator("tbody tr").count(), 24)
+    const finishedSeries = page.locator(".schedule-groups .report-counts > div").filter({
+      has: page.getByText("серий завершено", { exact: true }),
+    })
+    assert.match((await finishedSeries.locator("strong").innerText()).trim(), /^[1-9]\d*\s*\/\s*\d+$/)
     const swissLogos = await dreamLeagueLogos(swiss.locator(".team-identity"))
     assert.equal(swissLogos.size, 24)
     assert.equal(new Set(swissLogos.values()).size, 24)
@@ -267,6 +271,7 @@ async function main() {
       hasText: /Xtreme Gaming.*Team Nemesis/s,
     }).first()
     await dreamLeagueOpener.getByText("Швейцарский этап · Раунд 1", { exact: true }).waitFor()
+    assert.deepEqual(await dreamLeagueOpener.locator(".tracker-series-side > strong").allTextContents(), ["1", "2"])
     assert.deepEqual(await dreamLeagueLogos(page.locator(".tracker-series summary .team-identity")), swissLogos)
     await dreamLeagueOpener.locator("summary").click()
     await dreamLeagueOpener.getByRole("link", { name: /Карта 1/ }).click()

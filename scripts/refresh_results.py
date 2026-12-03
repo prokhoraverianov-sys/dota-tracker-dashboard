@@ -230,13 +230,12 @@ def steam_teams(event, matches):
     return names
 
 
-def names_for_match(document, entry):
+def teams_for_match(document, entry):
     included = {(item["type"], item["id"]): item for item in document["included"]}
     def related(parent, key):
         ref = parent["relationships"][key]["data"]
         return included[(ref["type"], ref["id"])]
-    return [related(related(entry, f"participant{n}"), "team")["attributes"]["title"].casefold()
-            for n in (1, 2)]
+    return [related(related(entry, f"participant{n}"), "team") for n in (1, 2)]
 
 
 def fixture_stage(relations, resources):
@@ -404,10 +403,12 @@ def source_maps(series, source_id, stage_id, league, steam_names, read):
     entry = doc["data"]
     if entry["id"] != str(source_id) or str(entry["relationships"]["stage"]["data"]["id"]) != str(stage_id):
         raise ValueError("wrong source series or stage")
-    sides = names_for_match(doc, entry)
+    teams = teams_for_match(doc, entry)
+    sides = [team["attributes"]["title"].casefold() for team in teams]
     expected = [series[k].casefold() for k in ("team_a", "team_b")]
     if sides != expected and sides != list(reversed(expected)):
         raise ValueError("source participants do not match fixture")
+    names_by_id = {str(team["id"]): name for team, name in zip(teams, sides)}
     games = entry["relationships"]["games"]["data"]
     resources = {(r["type"], r["id"]): r for r in doc["included"]}
     if len(games) > series["best_of"] or len({g["id"] for g in games}) != len(games):
@@ -433,13 +434,17 @@ def source_maps(series, source_id, stage_id, league, steam_names, read):
                 raise ValueError("source contradicts saved game")
             continue
         match = league.get(steam_id)
+        teams_verified = False
         if match is not None:
             steam_winner = "radiant" if match["radiant_win"] else "dire"
             steam_loser = "dire" if match["radiant_win"] else "radiant"
             losing_name = sides[1 - points.index(1)]
-            if (steam_names[winning_name] != {match[f"{steam_winner}_team_id"]}
-                    or steam_names[losing_name] != {match[f"{steam_loser}_team_id"]}):
-                raise ValueError("Steam participants or winning side unverified")
+            bindings = ((steam_names.get(winning_name, set()), match[f"{steam_winner}_team_id"]),
+                        (steam_names.get(losing_name, set()), match[f"{steam_loser}_team_id"]))
+            if any(known and team_id not in known for known, team_id in bindings):
+                raise ValueError("Steam participants or winning side disagree with verified teams")
+            teams_verified = all(known == {team_id} for known, team_id in bindings)
+        if match is not None and teams_verified:
             started, duration = match["start_time"], match["duration"]
         else:
             query = urlencode({"filter[externalApiIds]": steam_id})
@@ -448,22 +453,43 @@ def source_maps(series, source_id, stage_id, league, steam_names, read):
             if len(records) != 1:
                 continue
             stat = records[0]["attributes"]
-            if (str(stat.get("internalId")) != ref["id"] or stat.get("position") != n
+            if (str(stat.get("internalId")) != ref["id"]
                     or stat.get("status") != 4 or stat.get("winner") not in (1, 2)):
                 continue
             resolved = {}
-            for side in ("radiantTeam", "direTeam"):
-                team_ref = records[0]["relationships"][side]["data"]
-                team_names = [r["attributes"]["title"].casefold() for r in stats["included"]
-                              if r["type"] == team_ref["type"] and r["id"] == team_ref["id"]]
-                if len(team_names) == 1:
-                    resolved[side] = team_names[0]
-            won = "radiantTeam" if stat["winner"] == 1 else "direTeam"
+            confirmed_team_ids = 0
+            for side in ("radiant", "dire"):
+                team_ref = records[0]["relationships"][f"{side}Team"]["data"]
+                team_rows = [r["attributes"] for r in stats["included"]
+                             if r["type"] == team_ref["type"] and r["id"] == team_ref["id"]]
+                if len(team_rows) != 1:
+                    continue
+                team = team_rows[0]
+                internal_id, external_id = team.get("internalId"), team.get("externalId")
+                if match is not None and external_id:
+                    if str(external_id) != str(match[f"{side}_team_id"]):
+                        raise ValueError("Steam team ID disagrees with game stats")
+                    confirmed_team_ids += 1
+                # The bracket and game stats can display different names for the same team.
+                resolved[side] = names_by_id.get(str(internal_id)) if internal_id else team["title"].casefold()
+            won = "radiant" if stat["winner"] == 1 else "dire"
             if set(resolved.values()) != set(expected) or resolved.get(won) != winning_name:
                 raise ValueError("stats participants or winning side disagree with bracket")
-            if not roster_matches(entry, resources, stats, records[0]):
-                raise ValueError("the game's player accounts differ from the scheduled rosters")
             started, duration = stat.get("startedAt"), stat.get("duration")
+            if match is not None:
+                if match["radiant_win"] != (stat["winner"] == 1) or match["duration"] != duration:
+                    raise ValueError("Steam timing or winning side disagrees with game stats")
+            if match is not None and confirmed_team_ids == 2:
+                # Exact game and team IDs agree. Take the slot from the bracket and the
+                # clock from Steam when the stats feed repeats a position or shifts a time.
+                started = match["start_time"]
+            else:
+                if stat.get("position") != n:
+                    continue
+                if match is not None and match["start_time"] != started:
+                    raise ValueError("Steam timing or winning side disagrees with game stats")
+                if match is None and not roster_matches(entry, resources, stats, records[0]):
+                    raise ValueError("the game's player accounts differ from the scheduled rosters")
         if not positive(started) or not positive(duration):
             continue
         fixture_start = stamp(series["starts_at_utc"])

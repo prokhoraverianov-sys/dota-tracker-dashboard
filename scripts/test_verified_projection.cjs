@@ -22,6 +22,7 @@ const { evaluateMap, originalPreForecast, preForecastBlock } = compile("map-outc
 const { originalPostAfterVerifiedWindow, reportPrice, reportPriceChange } = compile("report-price.ts")
 const { postWeightScenario, weightedPost } = compile("weighted-post.ts")
 const { verifiedView } = compile("verified-results.ts")
+const { seriesResult } = compile("series-result.ts")
 const { DREAMLEAGUE, dreamLeagueRosters } = compile("dreamleague.ts")
 const { teamLogo } = compile("team-identity.ts")
 
@@ -68,6 +69,12 @@ async function main() {
     assert.deepEqual(actual.toSorted(), expected.toSorted(), key + " played slots and outcomes")
     const ids = cards.map(map => map.result.steam_match_id).filter(Boolean)
     assert.equal(new Set(ids).size, ids.length, key + " duplicate Steam Match ID")
+    if (key === DREAMLEAGUE.key) {
+      const opener = all.series.find(s => s.series_id === "cs-10003743-10100977")
+      assert(opener, "DreamLeague opener is present in the saved schedule")
+      assert.deepEqual(seriesResult(opener), { a: 1, b: 2, done: true })
+      assert.equal(opener.maps[0].result.steam_match_id, "9114258304")
+    }
     if (["1win-essence-3", "1win-essence-3-play-in", "pari-universe"].includes(key)) {
       for (const stage of ["pre","post"]) {
         const results = cards.map(m => evaluateMap(m, stage))
