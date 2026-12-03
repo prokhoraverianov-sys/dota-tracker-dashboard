@@ -1590,6 +1590,7 @@ main {
   .topbar nav {
     grid-row: 2;
     grid-column: 1 / -1;
+    flex-wrap: wrap;
   }
   .workspace-section,
   .workspace-anchor {

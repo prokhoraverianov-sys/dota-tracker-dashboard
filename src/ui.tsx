@@ -123,6 +123,9 @@ export function Shell({
                 {item.label}
               </button>
             ))}
+            <a className="nav-item" href="https://execution.54-251-198-194.sslip.io/">
+              Исполнение
+            </a>
           </nav>
           <div className="topbar-meta">
             {logout && (
