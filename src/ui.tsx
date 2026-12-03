@@ -123,7 +123,7 @@ export function Shell({
                 {item.label}
               </button>
             ))}
-            <a className="nav-item" href="https://execution.54-251-198-194.sslip.io/">
+            <a className="nav-item" href="https://execution.13-50-21-185.sslip.io/">
               Исполнение
             </a>
           </nav>

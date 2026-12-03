@@ -13,7 +13,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from refresh_results import DATA, ROOT, fetch, orientation, oriented_result, positive, stamp, validate, warn
 
 
-ORIGIN = "https://54-251-198-194.sslip.io"
+ORIGIN = "https://13-50-21-185.sslip.io"
 API = ORIGIN + "/api/v1"
 STATE = ROOT / "public/data/server-settlements.json"
 PREVIOUS_STATE = "https://prokhoraverianov-sys.github.io/dota-tracker-dashboard/data/server-settlements.json"
