@@ -311,6 +311,14 @@ async function main() {
     assert.equal(reportPriceChange(wrong), null)
   }
   assert.equal((await view("/series/e3-p-r05-m001/maps/5")).play_status, "unplayed")
+  const liquidLgd = "/series/cs-10003743-10101097/maps/"
+  const playedMap = await view(liquidLgd + "1")
+  const misplaced = { ...playedMap, map_id: 100400, map_number: 3 }
+  const unplayed = await view(liquidLgd + "3", misplaced)
+  assert.equal(unplayed.play_status, "unplayed")
+  assert.equal(unplayed.result, null)
+  const distinct = { ...misplaced, result: { ...misplaced.result, steam_match_id: "9999999999" } }
+  assert.deepEqual((await view(liquidLgd + "3", distinct)).result, distinct.result)
   for (const mapId of [52, 64, 102, 103, 105]) assert.equal((await view("/maps/" + mapId)).post, null)
   const mismatch = await view(permalink, { ...final, result: { ...final.result, winner: "A" } })
   assert.ok(mismatch.result_conflict)
