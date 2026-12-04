@@ -178,6 +178,22 @@ export const mapSchema = z.object({
   analysis_context: z.enum(["manual", "retrospective"]).optional(),
   draft_started_at_utc: z.string().nullish(),
   gameplay_started_at_utc: z.string().nullish(),
+  polymarket_reference_quotes: z
+    .array(
+      z.object({
+        observed_at_utc: z.string(),
+        source_url: z.string(),
+        winner: z.object({ team_a: z.string(), team_b: z.string() }),
+      }),
+    )
+    .optional(),
+  polymarket_map_market_status: z
+    .object({
+      status: z.literal("no_exact_market_observed"),
+      checked_at_utc: z.string(),
+      source_url: z.string(),
+    })
+    .nullish(),
   play_status: z.literal("unplayed").nullish(),
   result_conflict: z.string().nullish(),
   pre: forecastSchema.nullable(),

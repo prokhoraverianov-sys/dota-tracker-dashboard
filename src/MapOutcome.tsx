@@ -1,6 +1,7 @@
 import type { MapDTO } from "./contracts"
 import { time } from "./domain"
 import { evaluateMap, mapStages, postDraftPhaseEnd, stageNames } from "./map-outcome"
+import { postForecastLabel } from "./post-forecast-label"
 import {
   decimalPrice,
   originalPostAfterVerifiedWindow,
@@ -64,6 +65,7 @@ export function MapOutcome({ map }: { readonly map: MapDTO }) {
   const result = map.result
   const winner = result?.winner === "A" ? map.team_a : map.team_b
   const priceChange = reportPriceChange(map)
+  const postLabel = postForecastLabel(evaluateMap(map, "post").forecast?.analysis)
   return (
     <section className="panel outcome-panel" aria-label="Результат и прогнозы">
       <div>
@@ -91,7 +93,7 @@ export function MapOutcome({ map }: { readonly map: MapDTO }) {
       </div>
       {mapStages.map((stage) => (
         <div key={stage}>
-          <h3>{stageNames[stage]}</h3>
+          <h3>{stage === "post" ? postLabel : stageNames[stage]}</h3>
           <StageVerdict map={map} stage={stage} />
         </div>
       ))}

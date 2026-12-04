@@ -4,6 +4,8 @@ import { percent, time } from "./domain"
 import { postDraftPreGameCheckedAt } from "./map-outcome"
 import { OddsTable } from "./OddsTable"
 import { priceLabel, providerLabel, quoteSourceUrl } from "./odds"
+import { exactPolymarketSlug } from "./phase-quote-evidence"
+import { postForecastLabel } from "./post-forecast-label"
 import { observedPostDraftQuotes, observedPreDecisionQuotes } from "./report-price"
 import { Notice } from "./ui"
 import { TeamIdentity } from "./VisualIdentity"
@@ -37,12 +39,14 @@ const quoteClock = new Intl.DateTimeFormat("ru-RU", {
   second: "2-digit",
 })
 
+type QuoteDisplay = Pick<DraftQuote, "provider" | "observed_at_utc" | "source_url" | "winner">
+
 function QuoteObservation({
   quote,
   map,
   completedAt,
 }: {
-  readonly quote: DraftQuote
+  readonly quote: QuoteDisplay
   readonly map: MapDTO
   readonly completedAt?: string | null
 }) {
@@ -93,10 +97,41 @@ export function ForecastCard({
   readonly archived?: boolean
 }) {
   const retrospective = forecast?.snapshot_id === "retrospective"
+  const stageTitle = stage === "POST" ? postForecastLabel(forecast?.analysis) : stage
   const phaseQuotes =
     stage === "POST" ? observedPostDraftQuotes(forecast, map) : observedPreDecisionQuotes(forecast)
+  const observations =
+    stage === "POST"
+      ? (forecast?.post_draft_quotes ?? [])
+      : [...(forecast?.pre_decision_quotes ?? []), ...(forecast?.pre_draft_quotes ?? [])]
+  const exactReference = [
+    ...(stage === "POST" ? (map.polymarket_reference_quotes ?? []) : []).map((quote) => ({
+      ...quote,
+      provider: "polymarket",
+      market_scope: "map",
+    })),
+    ...(forecast?.polymarket_quotes ?? []).map((quote) => ({ ...quote, provider: "polymarket" })),
+    ...observations.filter((quote) => providerLabel(quote.provider) === "Polymarket"),
+  ].find((quote) => {
+    const source = quoteSourceUrl(quote.source_url, quote.provider)
+    return (
+      quote.market_scope === "map" &&
+      !!source &&
+      !!exactPolymarketSlug(map, source, true) &&
+      Number.isFinite(Date.parse(quote.observed_at_utc)) &&
+      [quote.winner.team_a, quote.winner.team_b].every(
+        (price) => Number.isFinite(Number(price)) && Number(price) > 1,
+      ) &&
+      !phaseQuotes.some(
+        (phaseQuote) =>
+          providerLabel(phaseQuote.provider) === "Polymarket" &&
+          quote.observed_at_utc === phaseQuote.observed_at_utc,
+      )
+    )
+  })
   const polymarketQuotes = (forecast?.polymarket_quotes ?? []).filter(
     (quote) =>
+      (quote.market_scope !== "map" || quote.observed_at_utc !== exactReference?.observed_at_utc) &&
       !phaseQuotes.some(
         (phaseQuote) =>
           providerLabel(phaseQuote.provider) === "Polymarket" &&
@@ -134,6 +169,7 @@ export function ForecastCard({
   )
   const largestContribution = Math.max(0, ...criteria.map((row) => Math.abs(row.signed_logit)))
   const postQuoteStatus = forecast?.post_draft_quote_status
+  const missingMarket = map.polymarket_map_market_status
   const hasDraftTime = Number.isFinite(Date.parse(forecast?.draft_completed_at_utc ?? ""))
   const preGameChecked = postDraftPreGameCheckedAt(forecast)
   const observedBeforeGameplay = phaseQuotes.every(
@@ -151,7 +187,7 @@ export function ForecastCard({
     <article className={`forecast-card analysis-card ${stage.toLowerCase()}`}>
       <header>
         <div className="forecast-stage-title">
-          <span className="stage">{stage}</span>
+          <span className="stage">{stageTitle}</span>
           <span className="muted">{stage === "PRE" ? preWindow : "После драфта"}</span>
         </div>
         <span className="badge">
@@ -164,6 +200,56 @@ export function ForecastCard({
                 : "Нет прогноза"}
         </span>
       </header>
+      {(forecast || missingMarket) && (
+        <section
+          className="forecast-post-price forecast-section"
+          aria-live="polite"
+          aria-label={`Котировки ${stage}`}
+        >
+          <h3>
+            Котировки {stage} · карта {map.map_number ?? "—"}
+          </h3>
+          {phaseQuotes.length ? (
+            <>
+              {stage === "POST" && !hasDraftTime && (
+                <p className="muted">
+                  {observedBeforeGameplay
+                    ? "Получены после подтверждения полного драфта и до начала игры."
+                    : "Справочный снимок после получения драфта. Время последнего пика не подтверждено."}
+                </p>
+              )}
+              {phaseQuotes.map((quote) => (
+                <QuoteObservation
+                  key={`${quote.provider}-${quote.observed_at_utc}`}
+                  quote={quote}
+                  map={map}
+                  completedAt={stage === "POST" ? (forecast?.draft_completed_at_utc ?? null) : null}
+                />
+              ))}
+            </>
+          ) : (
+            <p className="muted">
+              {missingMarket
+                ? "У Polymarket не найден отдельный рынок победителя этой карты."
+                : stage === "PRE"
+                  ? "Котировки PRE в подтверждённом окне отсутствуют."
+                  : postQuoteStatus === "waiting_for_line"
+                    ? "Ждём котировки победителя карты после драфта."
+                    : postQuoteStatus === "window_missed"
+                      ? "Котировки POST в подтверждённом окне не найдены."
+                      : postQuoteStatus === "draft_unverified"
+                        ? "Live-источник не подтвердил полный драфт."
+                        : "В исходной записи POST снимок котировок отсутствует."}
+            </p>
+          )}
+        </section>
+      )}
+      {exactReference && (
+        <section className="forecast-section" aria-label="Справочный снимок Polymarket">
+          <p className="muted">Справочный снимок Polymarket · фаза {stage} не подтверждена.</p>
+          <QuoteObservation quote={exactReference} map={map} />
+        </section>
+      )}
       {stage === "POST" && (
         <div className="forecast-section table-scroll">
           <table className="compact-stats-table" aria-label="Сценарии POST по весу драфта">
@@ -230,46 +316,8 @@ export function ForecastCard({
               Модель воздержалась от оценки победителя. {abstentionMessages.join(" ")}
             </Notice>
           )}
-          {stage === "POST" && !retrospective && (
-            <section
-              className="forecast-post-price forecast-section"
-              aria-live="polite"
-              aria-label="Котировки POST"
-            >
-              <h3>Котировки POST · карта {map.map_number ?? "—"}</h3>
-              {phaseQuotes.length ? (
-                <>
-                  {!hasDraftTime && (
-                    <p className="muted">
-                      {observedBeforeGameplay
-                        ? "Получены после подтверждения полного драфта и до начала игры."
-                        : "Справочный снимок после получения драфта. Время последнего пика не подтверждено."}
-                    </p>
-                  )}
-                  {phaseQuotes.map((quote) => (
-                    <QuoteObservation
-                      key={`${quote.provider}-${quote.observed_at_utc}`}
-                      quote={quote}
-                      map={map}
-                      completedAt={forecast.draft_completed_at_utc ?? null}
-                    />
-                  ))}
-                </>
-              ) : (
-                <p className="muted">
-                  {postQuoteStatus === "waiting_for_line"
-                    ? "Ждём котировки победителя карты после драфта."
-                    : postQuoteStatus === "window_missed"
-                      ? "Котировки POST в подтверждённом окне не найдены."
-                      : postQuoteStatus === "draft_unverified"
-                        ? "Live-источник не подтвердил полный драфт."
-                        : "В исходной записи POST снимок котировок отсутствует."}
-                </p>
-              )}
-            </section>
-          )}
           <details className="forecast-section">
-            <summary>{stage === "PRE" ? "Котировки PRE" : "Снимки котировок"}</summary>
+            <summary>Другие снимки котировок</summary>
             {(forecast.candidates.length > 0 || !phaseQuotes.length) && (
               <OddsTable candidates={forecast.candidates} teamA={map.team_a} teamB={map.team_b} />
             )}
@@ -296,14 +344,6 @@ export function ForecastCard({
                 )}
               </p>
             )}
-            {stage === "PRE" &&
-              phaseQuotes.map((quote) => (
-                <QuoteObservation
-                  key={`${quote.provider}-${quote.observed_at_utc}`}
-                  quote={quote}
-                  map={map}
-                />
-              ))}
             {forecast.odds.observed_at_utc &&
               Date.parse(forecast.created_at_utc) - Date.parse(forecast.odds.observed_at_utc) >
                 300000 && (

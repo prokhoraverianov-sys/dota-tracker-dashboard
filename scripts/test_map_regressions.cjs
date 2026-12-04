@@ -352,8 +352,9 @@ async function verifyExpiredPostQuote(browser, home) {
     const postQuote = post.getByRole("region", { name: "Котировки POST", exact: true })
     await postQuote.getByText("Котировки POST в подтверждённом окне не найдены.", { exact: true }).waitFor()
     assert.equal(await postQuote.locator("time").count(), 0)
-    await post.getByText("Снимки котировок", { exact: true }).click()
-    await post.getByText("Polymarket · Карта · справочно", { exact: true }).waitFor()
+    const reference = post.getByRole("region", { name: "Справочный снимок Polymarket" })
+    await reference.getByText(/фаза POST не подтверждена/).waitFor()
+    await reference.locator('time[datetime="2026-11-12T13:12:15Z"]').waitFor()
   })
 }
 
@@ -366,8 +367,8 @@ async function verifyPostQuoteAfterLineReopens(browser, home) {
     fixture.receivePost({ ...forecast, post_draft_quote_status: "waiting_for_line", post_draft_quotes: [] })
     await page.clock.fastForward(2_000)
     await quote.getByText("Ждём котировки победителя карты после драфта.", { exact: true }).waitFor()
-    await pre.getByText("Котировки PRE", { exact: true }).click()
-    const preQuote = pre.locator('time[datetime="2026-11-12T12:55:08Z"]')
+    const preQuotes = pre.getByRole("region", { name: "Котировки PRE", exact: true })
+    const preQuote = preQuotes.locator('time[datetime="2026-11-12T12:55:08Z"]')
     await preQuote.waitFor()
     assert.equal(await quote.locator("time").count(), 0)
     const reopenedAt = "2026-11-12T13:12:34Z"
@@ -415,6 +416,39 @@ async function verifyPostQuoteAfterObservation(browser, home) {
   })
 }
 
+async function verifyPrimaryPostOnMapWithoutMarket(browser, home) {
+  const mapId = 100049
+  const policy = { version: "post-0.5-lanes-75-v1", draft_weight: 0.5, lane_share: 0.75, lane_applied: true }
+  const shadow = forecast.analysis.shadow_forecast
+  const card = {
+    ...activeCard, map_id: mapId, map_number: 3, pre: null, pre_status: "draft_started",
+    polymarket_map_market_status: {
+      status: "no_exact_market_observed", checked_at_utc: postPriceAt,
+      source_url: "https://gamma-api.polymarket.com/events/slug/sample",
+    },
+    retrospective_post: {
+      ...savedRetrospective,
+      analysis: { shadow_forecast: {
+        ...shadow, winner_probability_team_a: 0.57,
+        reasons: ["primary_post_lane=" + JSON.stringify(policy)],
+      } },
+    },
+  }
+  await openCard(browser, home, `/maps/${mapId}`, async (page, fixture) => {
+    const post = page.locator(".forecast-card.post")
+    const label = "POST 0,5 + 75% линий"
+    await page.getByRole("heading", { name: label, exact: true }).waitFor()
+    await post.getByText(label, { exact: true }).waitFor()
+    await post.getByText("Ретроспективный расчёт", { exact: true }).waitFor()
+    const rows = post.getByRole("table", { name: "Сценарии POST по весу драфта" }).getByRole("row")
+    assert.equal(await rows.count(), 5)
+    const quote = post.getByRole("region", { name: "Котировки POST", exact: true })
+    await quote.getByText("У Polymarket не найден отдельный рынок победителя этой карты.").waitFor()
+    assert.equal(await quote.locator("time").count(), 0)
+    assert.deepEqual(fixture.writes, [])
+  }, false, card)
+}
+
 async function verifyFinishedCard(browser, home) {
   await openCard(browser, home, "/maps/43?tournament=1win-essence-3", async (page, fixture) => {
     const result = page.getByRole("region", { name: "Результат и прогнозы" })
@@ -424,6 +458,7 @@ async function verifyFinishedCard(browser, home) {
     await page.getByRole("button", { name: "Загрузить драфт и рассчитать ретроспективный POST" }).click()
     const post = page.locator(".forecast-card.post")
     await post.getByText("Ретроспективный расчёт", { exact: true }).waitFor()
+    await post.getByText("POST", { exact: true }).waitFor()
     const probability = Math.round(savedRetrospective.analysis.shadow_forecast.winner_probability_team_a * 1000) / 10
     const displayed = await post.locator(".probability-pair strong").first().innerText()
     assert.equal(Number(displayed.replace(",", ".").replace("%", "")), probability)
@@ -452,6 +487,7 @@ async function main() {
       await verifyExpiredPostQuote(browser, home)
       await verifyPostQuoteAfterLineReopens(browser, home)
       await verifyPostQuoteAfterObservation(browser, home)
+      await verifyPrimaryPostOnMapWithoutMarket(browser, home)
       await verifyFinishedCard(browser, home)
       console.log("Active market refresh, delayed reopening, and exact POST quotes verified for live import, manual save, and automatic capture; retrospective map 43 verified")
     } finally {
