@@ -120,6 +120,7 @@ export const forecastSchema = z.object({
   post_draft_pre_game_checked_at_utc: z.string().nullish(),
   post_draft_phase_source_url: z.string().nullish(),
   post_draft_quote_within_target: z.boolean().nullish(),
+  post_draft_quote_recovered_from_replay: z.boolean().optional(),
   polymarket_quotes: z
     .array(
       z.object({

@@ -413,6 +413,15 @@ async function verifyPostQuoteAfterObservation(browser, home) {
     assert.equal(await quotes.getByText(/Справочный снимок/).count(), 0)
     await quotes.locator(`time[datetime="${postPriceAt}"]`).waitFor()
     await page.getByText(/Изменение котировок PRE → POST · Polymarket.+\+0,15.+-0,21/).waitFor()
+    const replayNotice = "Окно POST восстановлено по реплею Valve. Снимок стакана сохранён в этом окне."
+    assert.equal(await quotes.getByText(replayNotice, { exact: true }).count(), 0)
+    fixture.receivePost({
+      ...forecast, post_draft_quote_recovered_from_replay: true,
+      post_draft_game_started_at_utc: "2026-11-12T13:12:35Z",
+    })
+    await page.clock.fastForward(15_000)
+    await quotes.getByText(replayNotice, { exact: true }).waitFor()
+    await quotes.locator(`time[datetime="${postPriceAt}"]`).waitFor()
   })
 }
 

@@ -211,6 +211,9 @@ export function ForecastCard({
           </h3>
           {phaseQuotes.length ? (
             <>
+              {stage === "POST" && forecast?.post_draft_quote_recovered_from_replay && (
+                <p className="muted">Окно POST восстановлено по реплею Valve. Снимок стакана сохранён в этом окне.</p>
+              )}
               {stage === "POST" && !hasDraftTime && (
                 <p className="muted">
                   {observedBeforeGameplay
