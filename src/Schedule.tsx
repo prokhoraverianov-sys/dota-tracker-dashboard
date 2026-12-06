@@ -8,6 +8,7 @@ import { DREAMLEAGUE, dreamLeaguePhase, dreamLeagueRosters } from "./dreamleague
 import { EventOverview } from "./EventOverview"
 import { type GroupStanding, type GroupStandingTable, GroupTables } from "./GroupTables"
 import { MarketBoard } from "./MarketBoard"
+import { evaluateMap, originalPreForecast } from "./map-outcome"
 import { PlayIn } from "./PlayIn"
 import { PlayoffBracket } from "./PlayoffBracket"
 import { PLAY_IN_KEY } from "./playin-data"
@@ -101,7 +102,17 @@ function SeriesRow({
 }) {
   const score = seriesResult(series)
   const scored = score.a + score.b > 0
-  const played = series.maps.filter((map) => map.play_status !== "unplayed")
+  const played = series.maps
+    .filter((map) => map.play_status !== "unplayed")
+    .map((map) => ({ map, pre: evaluateMap(map, "pre") }))
+  const applicablePre = played.filter(
+    ({ map }) =>
+      series.best_of !== 3 ||
+      map.map_number !== 3 ||
+      map.result ||
+      map.pre_status === "before_decider_draft",
+  )
+  const preCount = applicablePre.filter(({ map }) => originalPreForecast(map)).length
   return (
     <details className="playin-series tracker-series">
       <summary>
@@ -124,12 +135,17 @@ function SeriesRow({
         <span className="tracker-series-status">
           <span>BO{series.best_of}</span>
           <small>{score.done ? "Завершена" : scored ? "Есть результаты" : "Ожидается"}</small>
+          {applicablePre.length > 0 && (
+            <small>
+              PRE {preCount}/{applicablePre.length}
+            </small>
+          )}
         </span>
         <ChevronDown size={17} aria-hidden="true" />
       </summary>
       <div className="playin-series-body">
         <div className="map-buttons tracker-map-buttons">
-          {played.map((map) => (
+          {played.map(({ map, pre }) => (
             <a
               key={map.map_number}
               className="map-button"
@@ -143,7 +159,20 @@ function SeriesRow({
               <span>
                 Карта {map.map_number} <ArrowRight size={14} aria-hidden="true" />
               </span>
-              <small>{mapStatus(map)}</small>
+              {(map.result || map.post || map.retrospective_post || map.result_conflict) && (
+                <small>{mapStatus(map)}</small>
+              )}
+              <small>
+                {pre.pick
+                  ? `PRE · ${pre.pick}${pre.forecast === map.retrospective_pre ? " · ретроспектива" : ""}`
+                  : pre.forecast
+                    ? "PRE · без выбора"
+                    : map.pre_status === "waiting_for_decider"
+                      ? "PRE · при счёте 1:1"
+                      : map.result
+                        ? "PRE · пропущен"
+                        : "PRE · ожидается"}
+              </small>
             </a>
           ))}
         </div>

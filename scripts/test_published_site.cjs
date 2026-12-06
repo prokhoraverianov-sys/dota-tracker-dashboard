@@ -267,6 +267,14 @@ async function main() {
     await page.getByRole("button", { name: "Плей-офф", exact: true }).click()
     await page.getByRole("heading", { name: "Матчи плей-офф", exact: true }).waitFor()
     await page.getByRole("button", { name: "Все матчи", exact: true }).click()
+    const roundFour = page.locator(".tracker-series").filter({
+      has: page.locator("summary").filter({ hasText: /Раунд 4.*OG.*Aurora Gaming/s }),
+    })
+    await roundFour.locator("summary").getByText("PRE 2/2", { exact: true }).waitFor()
+    await roundFour.locator("summary").click()
+    const roundFourFirst = roundFour.getByRole("link", { name: /Карта 1/ })
+    await roundFourFirst.getByText("PRE · Aurora Gaming", { exact: true }).waitFor()
+    await roundFourFirst.getByText("Победа · OG", { exact: true }).waitFor()
     const dreamLeagueOpener = page.locator(".tracker-series").filter({
       hasText: /Xtreme Gaming.*Team Nemesis/s,
     }).first()
