@@ -70,7 +70,7 @@ async function main() {
       ["1win Essence III", "1IIQflogtraP8L-Jl8ZL8Q_ltMJm4TgWzM5XTHxqNAz8/edit#gid=1204429685"],
       ["1win Essence III · Play-In", "1IIQflogtraP8L-Jl8ZL8Q_ltMJm4TgWzM5XTHxqNAz8/edit#gid=2026112602"],
       ["PARI Universe", "1MB3IqnQjt7GzjwRHnKq_kaAGbBpU6kNTPU_0veq8UG8/edit#gid=1204429685"],
-      ["DreamLeague Season 30", "1stV4fgklHyP4kqEk4JBtkYpbzAK0OBPXlhme7nTMeJc/edit#gid=1204429685"],
+      ["DreamLeague Season 30", "1meenYKzCtREZED1X6RPIns48oNSYvphFA2dNQWLODWk/edit#gid=8210"],
     ]) {
       const link = workbookNav.getByRole("link", { name, exact: true })
       assert.equal(await link.getAttribute("href"), `https://docs.google.com/spreadsheets/d/${target}`)

@@ -14,7 +14,7 @@ const workbooks = [
   { name: "PARI Universe", url: `${sheetUrl}#gid=1204429685` },
   {
     name: "DreamLeague Season 30",
-    url: "https://docs.google.com/spreadsheets/d/1stV4fgklHyP4kqEk4JBtkYpbzAK0OBPXlhme7nTMeJc/edit#gid=1204429685",
+    url: "https://docs.google.com/spreadsheets/d/1meenYKzCtREZED1X6RPIns48oNSYvphFA2dNQWLODWk/edit#gid=8210",
   },
 ]
 
