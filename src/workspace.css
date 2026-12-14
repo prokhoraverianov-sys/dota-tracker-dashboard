@@ -474,7 +474,7 @@ body {
 @media (max-width: 680px) {
   .app-shell .topbar nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px;
   }
   .app-shell .topbar .nav-item {
@@ -647,5 +647,54 @@ body {
   }
   .app-shell .schedule-page .schedule-views .secondary {
     padding-inline: 8px;
+  }
+}
+
+.health-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.health-menu summary svg {
+  color: var(--mint);
+}
+.health-menu summary.warning-text,
+.health-menu .warning-text svg {
+  color: var(--warning);
+}
+.topbar .health-menu .source-details {
+  position: absolute;
+  right: 12px;
+  top: 100%;
+  width: min(420px, 94vw);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 60px #0006;
+  max-height: 72vh;
+  overflow: auto;
+  font-size: 13px;
+  padding: 16px;
+  border-radius: 10px;
+  z-index: 30;
+}
+@media (max-width: 680px) {
+  .app-shell .topbar nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .app-shell .topbar .nav-item {
+    flex-direction: row;
+    gap: 5px;
+    min-height: 36px;
+  }
+  .app-shell .topbar .nav-item svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .app-shell .topbar .nav-item svg {
+    display: none;
   }
 }

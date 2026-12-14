@@ -15,11 +15,8 @@ import { Schedule } from "./Schedule"
 import { SourceStatus } from "./SourceStatus"
 import { Empty, Notice, Shell } from "./ui"
 
-const HistoryPage = lazy(() =>
-  import("./HistoryPage").then(({ HistoryPage }) => ({ default: HistoryPage })),
-)
-const StatsPage = lazy(() =>
-  import("./StatsPage").then(({ StatsPage }) => ({ default: StatsPage })),
+const ResultsPage = lazy(() =>
+  import("./ResultsPage").then(({ ResultsPage }) => ({ default: ResultsPage })),
 )
 const MapPage = lazy(() => import("./MapPage").then(({ MapPage }) => ({ default: MapPage })))
 const PublicArchive = lazy(() =>
@@ -204,8 +201,12 @@ export function App() {
     )
   if (!session && !publicAccess) return <Login api={api} onLogin={login} notice={notice} />
   return (
-    <Shell route={route} navigate={navigate} logout={publicAccess ? undefined : logout}>
-      {catalog && !playInOverview && <SourceStatus api={api} />}
+    <Shell
+      route={route}
+      navigate={navigate}
+      logout={publicAccess ? undefined : logout}
+      status={catalog && !playInOverview && <SourceStatus api={api} />}
+    >
       <Suspense fallback={<Empty title="Загружаем раздел…" />}>
         {catalogError ? (
           <Notice error>
@@ -225,22 +226,14 @@ export function App() {
             navigate={navigate}
             setDirty={setDirty}
           />
-        ) : route === "/history" || route.startsWith("/history?") ? (
-          <HistoryPage
+        ) : /^\/(history|stats)(\?|$)/.test(route) ? (
+          <ResultsPage
             key={route}
             api={api}
             catalog={catalog}
             navigate={navigate}
             initialSearch={new URLSearchParams(route.split("?")[1]).get("series") ?? ""}
             tournament={selectedTournament}
-          />
-        ) : route.split("?")[0] === "/stats" ? (
-          <StatsPage
-            key={selectedTournament}
-            api={api}
-            catalog={catalog}
-            tournament={selectedTournament}
-            navigate={navigate}
           />
         ) : (
           <Schedule

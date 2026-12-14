@@ -31,6 +31,7 @@ async function main() {
 
     home.hash = "/maps/116?tournament=1win-essence-3"
     await page.goto(home.href, { waitUntil: "domcontentloaded" })
+    await page.locator(".game-details > summary").click()
     const result = page.getByRole("region", { name: "Результат и прогнозы" })
     await result.getByText("PARIVISION · 34:10", { exact: true }).waitFor()
     const steam = result.getByRole("link", { name: /Steam Match ID 9095836436/ })
@@ -60,9 +61,8 @@ async function main() {
 
     home.hash = "/stats?tournament=1win-essence-3"
     await page.goto(home.href, { waitUntil: "domcontentloaded" })
-    const completed = page.locator(".report-counts > div")
-      .filter({ has: page.getByText("карт с результатом", { exact: true }) })
-    await completed.getByText("66", { exact: true }).waitFor()
+    await page.locator(".bank-summary").getByText(/Карт 66 · Старт/).waitFor()
+    await page.getByRole("button",{name:"Ещё разделы и таблицы"}).click()
     const summary = page.getByRole("table", { name: "Результаты прогнозов на сыгранных картах" })
     const workbookNav = page.getByRole("navigation", { name: "Турнирные таблицы" })
     for (const [name, target] of [
@@ -76,7 +76,8 @@ async function main() {
       assert.equal(await link.getAttribute("href"), `https://docs.google.com/spreadsheets/d/${target}`)
       assert.equal(await link.getAttribute("target"), "_blank")
     }
-    const bankHelp = summary.locator(".metric-help").filter({ hasText: "Итоговый банк" })
+    await page.keyboard.press("Escape")
+    const bankHelp = summary.locator(".metric-help").filter({ hasText: "Банк" })
     const bankNote = bankHelp.getByText(/Условный остаток от \$100/)
     assert.equal(await bankNote.isVisible(), false)
     await bankHelp.getByRole("button").press("Enter")
@@ -84,9 +85,11 @@ async function main() {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
     await bankHelp.getByRole("button").press("Escape")
     await bankNote.waitFor({ state: "hidden" })
-    const accuracyHelp = summary.locator(".metric-help").filter({ hasText: "Точность оригиналов в фазе" })
+    await page.locator(".calculation-notes summary").click()
+    const accuracyHelp = page.locator(".calculation-notes .metric-help").filter({ hasText: "Оригиналы" })
     await accuracyHelp.getByRole("button").click()
     await accuracyHelp.getByText(/записанных в подтверждённом окне/).waitFor()
+    await page.keyboard.press("Escape")
     for (const [label, wins, losses] of [
       ["PRE", 42, 24], ["POST · 0,25", 45, 21], ["POST · 0,5", 45, 21],
       ["POST · 1,0", 43, 23], ["POST · 1,25", 43, 23]
@@ -94,23 +97,22 @@ async function main() {
       const row = summary.getByRole("row").filter({has: page.getByRole("rowheader", {name: label, exact: true})})
       const cells = await row.locator("td").allTextContents()
       assert.deepEqual(cells.slice(0,2), [String(wins),String(losses)])
-      const coverage = (await row.locator("td").nth(2).locator(".metric-note").innerText()).match(/^(\d+) из 66 карт(?: · из истории рынка: (\d+))?$/)
-      assert(coverage)
-      assert(Number(coverage[1]) <= 66)
-      if (coverage[2]) assert(Number(coverage[2]) <= Number(coverage[1]))
-      if (Number(coverage[1]) > 0) assert.match(cells[3], /^\$-?[\d\s]+,\d{2}$/)
-      else assert.equal(cells[3], "—")
+      assert.equal(cells[3], "66")
+      assert.equal(cells[6],label==="PRE"?"$137,99":label.startsWith("POST · 0")?"$161,14":"$88,40")
     }
-    const maps = page.locator(".history-panel tbody tr")
+    const maps = page.locator(".result-rows tr")
     assert.equal(await maps.count(), 66)
-    assert.equal(await maps.locator(".stage-verdict strong").filter({ hasText: /^(Зашло|Не зашло)$/ }).count(), 132)
+    assert.equal(await maps.locator('svg[aria-label="Зашло"],svg[aria-label="Не зашло"]').count(),132)
     assert.equal(await maps.getByText(/Групповой этап · Группа/).count(), 30)
     assert.equal(await maps.getByText(/^Плей-офф ·/).count(), 36)
     assert.equal(await maps.getByText("Плей-офф · Гранд-финал", { exact: true }).count(), 4)
-    const withPrice = await maps.getByText(/^(Ретроспективная котировка|Котировка) /).count()
-    const withoutPrice = await maps.getByText(/^Котировки (PRE|POST) не подтверждены$/).count()
-    assert(withPrice > 0)
-    assert.equal(withPrice + withoutPrice, 132)
+    assert.equal(await maps.getByText("Архив",{exact:true}).count(),14)
+    assert.equal(await maps.locator('td[data-label="Коэф."]').filter({hasText:/\d,\d{2}/}).count(),66)
+    await summary.getByRole("button",{name:"PRE",exact:true}).click()
+    assert.equal(await maps.locator('td[data-label="Коэф."]').filter({hasText:/\d,\d{2}/}).count(),66)
+    await page.getByLabel("Выборка для сравнения").selectOption("common")
+    assert.equal(await maps.count(),52)
+    await page.getByLabel("Выборка для сравнения").selectOption("all")
 
     home.hash = "/schedule?tournament=1win-essence-3&view=groups"
     await page.goto(home.href)
@@ -179,6 +181,7 @@ async function main() {
 
     home.hash = "/series/cs-10003480-10100672/maps/3?tournament=blast-slam-ix"
     await page.goto(home.href)
+    await page.locator(".game-details > summary").click()
     const blastResult = page.getByRole("region", { name: "Результат и прогнозы" })
     await blastResult.getByText("Xtreme Gaming · 26:54", { exact: true }).waitFor()
     await blastResult.getByRole("link", { name: /Steam Match ID 9100301435/ }).waitFor()
@@ -189,17 +192,15 @@ async function main() {
     const blastStats = page.getByRole("table", { name: "Результаты прогнозов на сыгранных картах" })
     await blastStats.getByRole("rowheader", { name: "POST · 1,25", exact: true }).waitFor()
     assert.equal(await blastStats.getByRole("rowheader").count(), 5)
-    const blastCount = page.locator(".report-counts > div")
-      .filter({ has: page.getByText("карт с результатом", { exact: true }) })
-    await blastCount.getByText("84", { exact: true }).waitFor()
-    assert.equal(await page.locator(".history-panel tbody tr").count(), 84)
-    const blastPre = blastStats.getByRole("row").filter({
-      has: page.getByRole("rowheader", { name: "PRE", exact: true }),
-    })
-    await blastPre.getByText("11 из 23", { exact: true }).waitFor()
+    await page.locator(".bank-summary").getByText(/Карт 84 · Старт/).waitFor()
+    assert.equal(await page.locator(".result-rows tr").count(),84)
+    await blastStats.getByText("$192,81",{exact:true}).waitFor()
+    await page.locator(".calculation-notes summary").click()
+    await page.locator(".calculation-notes tbody tr").first().getByText("11 из 23",{exact:true}).waitFor()
 
     home.hash = "/series/cs-10003480-10100694/maps/2?tournament=blast-slam-ix"
     await page.goto(home.href)
+    await page.locator(".game-details > summary").click()
     const corrected = page.getByRole("region", { name: "Результат и прогнозы" })
     await corrected.getByRole("link", { name: /Steam Match ID 9109229252/ }).waitFor()
     await corrected.getByText("1w Team · 36:00", { exact: true }).waitFor()
@@ -208,6 +209,7 @@ async function main() {
 
     home.hash = "/series/cs-10003480-10100697/maps/5?tournament=blast-slam-ix"
     await page.goto(home.href)
+    await page.locator(".game-details > summary").click()
     const final = page.getByRole("region", { name: "Результат и прогнозы" })
     await final.getByRole("link", { name: /Steam Match ID 9111239590/ }).waitFor()
     await final.getByText("Team Liquid · 45:42", { exact: true }).waitFor()
@@ -232,6 +234,7 @@ async function main() {
     const openingHeading = page.getByRole("heading", { level: 1 })
     await openingHeading.getByText("GamerLegion").waitFor()
     await openingHeading.getByText("Aurora Gaming").waitFor()
+    await page.locator(".game-details > summary").click()
     const openingOutcome = page.getByRole("region", { name: "Результат и прогнозы" })
     await openingOutcome.getByRole("link", { name: /Steam Match ID 9106031971/ }).waitFor()
     await openingOutcome.getByText(/Изменение котировок PRE → POST.*ретроспектива/s).waitFor()
@@ -298,12 +301,12 @@ async function main() {
       ["Xtreme Gaming", swissLogos.get("Xtreme Gaming")],
       ["Team Nemesis", swissLogos.get("Team Nemesis")],
     ]))
-    await page.getByRole("button", { name: "Статистика", exact: true }).click()
+    await page.getByRole("button", { name: "Результаты", exact: true }).click()
     const dreamLeagueStats = page.getByRole("table", { name: "Результаты прогнозов на сыгранных картах" })
     await dreamLeagueStats.getByRole("rowheader", { name: "POST · 1,25", exact: true }).waitFor()
     assert.equal(await dreamLeagueStats.getByRole("rowheader").count(), 5)
     await page.getByRole("searchbox", { name: "Поиск по картам" }).fill("10100977")
-    const statsCards = page.locator(".history-panel tbody .team-identity")
+    const statsCards = page.locator(".result-rows .team-identity")
     await statsCards.first().waitFor()
     assert.deepEqual(await dreamLeagueLogos(statsCards), new Map([
       ["Xtreme Gaming", swissLogos.get("Xtreme Gaming")],
@@ -318,7 +321,7 @@ async function main() {
     const archiveWorkbooks = archive.getByRole("navigation", { name: "Турнирные таблицы" })
     await archiveWorkbooks.getByRole("link", { name: "BLAST Slam IX", exact: true }).waitFor()
     assert.equal(await archiveWorkbooks.getByRole("link").count(), 5)
-    const archiveBankHelp = archive.locator(".stage-summary .metric-help").filter({ hasText: "Итоговый банк" })
+    const archiveBankHelp = archive.locator(".bank-summary > table .metric-help").filter({ hasText: "Банк" })
     await archiveBankHelp.getByRole("button").click()
     await archiveBankHelp.getByText(/Условный остаток от \$100/).waitFor()
     await archive.close()

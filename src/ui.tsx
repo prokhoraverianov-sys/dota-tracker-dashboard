@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   CalendarDays,
   ChartNoAxesCombined,
-  History,
   LogOut,
   Swords,
   Wallet,
@@ -63,27 +62,29 @@ export function Shell({
   route,
   navigate,
   logout,
+  status,
   children,
 }: {
   readonly route: string
   readonly navigate: (route: string) => void
+  readonly status?: ReactNode
   readonly logout?: (() => void) | undefined
   readonly children: ReactNode
 }) {
   const mainId = useId()
   const links = [
     { path: "/schedule", label: "Расписание", icon: CalendarDays },
-    { path: "/history", label: "История", icon: History },
-    { path: "/stats", label: "Статистика", icon: ChartNoAxesCombined },
+    { path: "/stats", label: "Результаты", icon: ChartNoAxesCombined },
   ]
   const section = route.split("?")[0]
   const tournament =
     new URLSearchParams(route.split("?")[1]).get("tournament") ??
     (section === "/schedule" ? "pari-universe" : "")
   const source = sourceList()
-  const active =
+  const listSection =
     source?.split("?")[0] ??
     (section === "/history" || section === "/stats" ? section : "/schedule")
+  const active = listSection === "/history" ? "/stats" : listSection
   return (
     <div className="app-shell">
       <a
@@ -135,6 +136,7 @@ export function Shell({
             </a>
           </nav>
           <div className="topbar-meta">
+            {status}
             {logout && (
               <button type="button" className="nav-item" aria-label="Выйти" onClick={logout}>
                 <LogOut size={17} />
@@ -162,11 +164,7 @@ export function Back({ onClick }: { readonly onClick: () => void }) {
       }}
     >
       <ArrowLeft size={16} />
-      {source?.startsWith("/history")
-        ? "К истории"
-        : source?.startsWith("/stats")
-          ? "К статистике"
-          : "К расписанию"}
+      {source && !source.startsWith("/schedule") ? "К результатам" : "К расписанию"}
     </button>
   )
 }

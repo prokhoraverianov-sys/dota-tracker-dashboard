@@ -85,3 +85,46 @@ for (const event of Object.values(data.tournaments)) {
 }
 assert.ok(compared >= 205, `only ${compared} of the initially published 205 maps have archive quotes`)
 console.log(`Verified ordered and reversed winner prices on ${compared} maps`)
+
+// Independent totals from the tournament workbooks, frozen on 2026-12-14.
+// Each entry is [wins, losses, bets, profit in cents], PRE then four POST weights.
+const expectedBooks = {"p26-":[[59,25,84,21834],[59,25,84,19912],[59,25,84,19912],[60,24,84,24213],[60,24,84,24500]],
+  "e3-":[[42,24,66,3799],[45,21,66,6114],[45,21,66,6114],[43,23,66,-1160],[43,23,66,-1160]],
+  "e3pi-":[[23,32,55,-9884],[27,28,55,13032],[27,28,55,13032],[28,27,55,16954],[28,27,55,16954]],
+  "cs-10003480-":[[53,31,84,9281],[52,32,84,3193],[52,32,84,3193],[51,33,84,-2441],[49,35,84,-9493]],
+  "cs-10003743-":[[120,84,174,-25929],[119,85,161,-24148],[118,86,161,-29411],[115,89,161,-36575],[114,90,161,-36575]]}
+const analysis = new Module(__filename, module)
+analysis.filename = __filename
+analysis.paths = module.paths
+analysis._compile(buildSync({
+  absWorkingDir: root, entryPoints: ["src/results.ts"], bundle: true, write: false,
+  platform: "node", format: "cjs", packages: "external",
+}).outputFiles[0].text, __filename)
+const { matchRecord, resultsFor, summarize } = analysis.exports
+const records = Object.entries(require("../src/tournament-ledger.json"))
+assert.equal(records.length, 493)
+for (const [prefix, totals] of Object.entries(expectedBooks)) {
+  const rows = records.filter(([, rec]) => rec.series.startsWith(prefix)).map(([id, rec]) => {
+    const map = { team_a: rec.a, team_b: rec.b, map_number:rec.number,series_id:rec.series,
+      result:{steam_match_id:id, winner:rec.winner} }
+    const forward = resultsFor(map)
+    assert(forward.fromBook, id)
+    const swapped = {...map,team_a:rec.b,team_b:rec.a}
+    assert.equal(matchRecord(swapped),null,id+" reversed names without winner")
+    assert.equal(matchRecord({...map,map_number:rec.number+1}),null,id)
+    assert.equal(matchRecord({...map,result_conflict:"conflict"}),null,id)
+    assert.equal(matchRecord({...map,play_status:"unplayed"}),null,id)
+    const reverse = resultsFor({...swapped,result:{...map.result,winner:rec.winner==="A"?"B":"A"}})
+    assert(reverse.fromBook,id)
+    const outcomes = row => row.picks.map(p=>[p.team,p.price,p.won,p.profit])
+    assert.deepEqual(outcomes(reverse),outcomes(forward),id)
+    if (rec.archive) assert(!forward.paired&&!forward.pre&&!forward.post,id)
+    return forward
+  })
+  for (let i=0;i<5;i++) {
+    const v = summarize(rows,i)
+    assert.deepEqual([v.wins,v.losses,v.bets,v.profit],totals[i],prefix+" scenario "+i)
+    assert.equal(v.bank,10000+totals[i][3])
+  }
+}
+console.log("493 maps, 2465 scenario results and 25 workbook totals verified in both team orders")

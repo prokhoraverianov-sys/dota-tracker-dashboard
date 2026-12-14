@@ -153,7 +153,7 @@ async function mockApi(page, home, initialCard) {
   return fixture
 }
 
-async function openCard(browser, home, path, run, withManualDraft = false, initialCard = activeCard) {
+async function openCard(browser, home, path, run, withManualDraft = false, initialCard = activeCard, automatic = false) {
   const page = await browser.newPage()
   page.setDefaultTimeout(8_000)
   try {
@@ -164,6 +164,11 @@ async function openCard(browser, home, path, run, withManualDraft = false, initi
     }
     await page.clock.install()
     await page.goto(new URL("#" + path, home).href)
+    await page.locator(".game-header").waitFor()
+    assert.equal(await page.getByText("Получить данные источника",{exact:true}).count(),0)
+    assert.equal(await page.locator(".current-odds").isVisible(),false)
+    if (!automatic) await page.locator(".game-details > summary").click()
+    if(withManualDraft && await page.locator(".game-manual").count())await page.locator(".game-manual > summary").click()
     await run(page, fixture)
     assert.deepEqual(fixture.unexpected, [])
   } finally {
@@ -211,6 +216,7 @@ async function verifyActiveCard(browser, home) {
       const prices = await provider.locator("dd").allTextContents()
       assert.deepEqual(prices.map((value) => Number(value.replace(",", "."))), [Number(a), Number(b)])
     }
+    await page.locator(".game-manual:not([open]) > summary").click()
     await page.getByRole("button", { name: "Загрузить драфт и рассчитать POST", exact: true }).click()
     await verifyVisiblePostPrice(page)
     assert.deepEqual(fixture.writes.map((write) => write.path), [
@@ -237,14 +243,18 @@ async function verifyManualPost(browser, home) {
 
 async function verifyAutomaticPost(browser, home) {
   await openCard(browser, home, "/maps/100043", async (page, fixture) => {
-    await page.locator(".forecast-card.post").getByText("Прогноз ещё не сохранён", { exact: true }).waitFor()
+    await page.locator(".game-forecasts tbody tr").nth(1).getByText("Ожидание").waitFor()
     fixture.receivePost()
     const refreshed = page.waitForResponse((response) => response.url().endsWith("/api/v1/maps/100043"), { timeout: 1_500 })
     await page.clock.fastForward(2_000)
     await refreshed
-    await verifyVisiblePostPrice(page)
+    await page.locator('.game-timing time[datetime="'+postPriceAt+'"]').waitFor()
+    assert.equal(await page.locator(".game-forecasts tbody tr").count(),5)
+    assert.equal(await page.locator(".game-player img").count(),10)
     assert.deepEqual(fixture.writes, [])
-  })
+    await page.locator(".game-details > summary").click()
+    await verifyVisiblePostPrice(page)
+  },false,activeCard,true)
 }
 
 async function verifyLeonMapThree(browser, home) {
@@ -467,6 +477,7 @@ async function verifyFinishedCard(browser, home) {
     await result.getByRole("link", { name: /Steam Match ID 9086875606/ }).waitFor()
     const outcome = result.getByText("GamerLegion · 30:22", { exact: true })
     await outcome.waitFor()
+    await page.locator(".game-manual:not([open]) > summary").click()
     await page.getByRole("button", { name: "Загрузить драфт и рассчитать ретроспективный POST" }).click()
     const post = page.locator(".forecast-card.post")
     await post.getByText("Ретроспективный расчёт", { exact: true }).waitFor()
@@ -501,7 +512,7 @@ async function verifyListNavigation(browser, home) {
     const before = await page.evaluate(()=>scrollY)
     assert(before>0)
     await card.click()
-    await page.locator(".map-heading").waitFor()
+    await page.locator(".game-header").waitFor()
     await page.goBack()
     await row.locator(".map-button").first().waitFor()
     assert.equal(await page.getByLabel("Команда",{exact:true}).inputValue(),completed.team_a)
@@ -510,16 +521,16 @@ async function verifyListNavigation(browser, home) {
     await page.getByRole("navigation",{name:"Карты серии"}).waitFor()
     await page.getByRole("button",{name:"К расписанию"}).click()
     await row.locator(".map-button").first().waitFor()
-    await page.getByRole("button",{name:"История",exact:true}).click()
-    const cards=page.locator(".tracked-map-rows tr")
+    await page.getByRole("button",{name:"Результаты",exact:true}).click()
+    const cards=page.locator(".result-rows tr")
     await cards.first().waitFor()
     const newest=await cards.first().innerText()
     await page.getByLabel("Сортировка карт").selectOption("old")
     assert.notEqual(await cards.first().innerText(),newest)
     await page.getByRole("searchbox",{name:"Поиск по картам"}).fill("9086875606")
     assert.equal(await cards.count(),1)
-    await cards.locator(".tracked-map-pair").click()
-    await page.getByRole("button",{name:"К истории"}).click()
+    await cards.locator(".result-pair").click()
+    await page.getByRole("button",{name:"К результатам"}).click()
     await cards.first().waitFor()
     assert.equal(await cards.count(),1)
     assert.equal(await page.getByLabel("Сортировка карт").inputValue(),"old")
@@ -527,7 +538,7 @@ async function verifyListNavigation(browser, home) {
     await page.getByRole("button",{name:/CSV/}).and(page.locator(":enabled")).waitFor()
     await page.getByLabel("Команда",{exact:true}).selectOption({label:completed.team_a})
     await page.getByLabel("Поиск в архиве").fill("9086875606")
-    assert.equal(await cards.count(),1)
+    assert.equal(await page.locator(".tracked-map-rows tr").count(),1)
     assert.equal(historyReads,1)
     assert.deepEqual(fixture.writes,[])
     assert.deepEqual(fixture.unexpected,[])

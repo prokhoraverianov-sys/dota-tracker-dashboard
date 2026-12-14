@@ -1,4 +1,4 @@
-import { ArrowDown, Radio, RotateCcw } from "lucide-react"
+import { Radio, RotateCcw } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { type Api, ApiError } from "./api"
 import { CalculateBar } from "./CalculateBar"
@@ -17,17 +17,16 @@ import {
   savedSchema,
 } from "./contracts"
 import { DraftEditor } from "./DraftEditor"
-import { draftKey, initialDraft, loadDraft, mapPath, time, validatePost } from "./domain"
+import { draftKey, initialDraft, loadDraft, mapPath, validatePost } from "./domain"
 import { Delta, ForecastCard } from "./ForecastCard"
 import { draftCompleteness, LiveReview } from "./LiveReview"
 import { MapOutcome } from "./MapOutcome"
+import { MapReview } from "./MapReview"
 import { evaluateMap, preForecastBlock, retrospectiveForecast } from "./map-outcome"
 import { PLAY_IN_NAME, PLAY_IN_ROUTE } from "./playin-data"
-import { Quotes } from "./Quotes"
 import { SeriesNavigation } from "./SeriesNavigation"
 import { tournamentPhase } from "./tournament-phase"
 import { Back, Notice } from "./ui"
-import { TeamIdentity } from "./VisualIdentity"
 import "./analysis-presentation.css"
 export function MapWorkspace({
   initial,
@@ -53,12 +52,14 @@ export function MapWorkspace({
   })
   const [busy, setBusy] = useState("")
   const [error, setError] = useState("")
+  const [showArchive, setShowArchive] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
   const [notice, setNotice] = useState("")
   const [retrospective, setRetrospective] = useState<Forecast | null>(null)
   const [proposal, setProposal] = useState<LiveProposal | null>(null)
   const forecastSectionRef = useRef<HTMLElement>(null)
   const calculationRef = useRef<HTMLFieldSetElement>(null)
-  const oddsSectionRef = useRef<HTMLDivElement>(null)
+  const reviewRef = useRef<HTMLDetailsElement>(null)
   const retry = useRef<{ body: string; key: string } | null>(null)
   const unplayed = map.play_status === "unplayed"
   const recorded = map.retrospective_post
@@ -86,6 +87,7 @@ export function MapWorkspace({
       pending = true
       try {
         const latest = await api.request(pollPath, mapSchema)
+        if (active) setRefreshFailed(false)
         if (active)
           setMap((current) => {
             if (latest.revision < current.revision) return current
@@ -100,7 +102,7 @@ export function MapWorkspace({
             return latest
           })
       } catch {
-        // Keep the last confirmed card during a temporary refresh failure.
+        if (active) setRefreshFailed(true)
       } finally {
         pending = false
       }
@@ -168,7 +170,7 @@ export function MapWorkspace({
           odds: { provider: null, source_url: null, observed_at_utc: null, phase: null },
           candidates: [],
         })
-        window.requestAnimationFrame(() => forecastSectionRef.current?.scrollIntoView())
+        showReview()
         return
       }
       const serialized = JSON.stringify({ stage, map: current.map_id, body })
@@ -194,7 +196,7 @@ export function MapWorkspace({
       )
       if (stage === "post_draft") setEditedDraft(null)
       retry.current = null
-      window.requestAnimationFrame(() => forecastSectionRef.current?.scrollIntoView())
+      showReview()
       setNotice(
         result.replayed
           ? "Подтверждено ранее выполненное сохранение."
@@ -247,6 +249,10 @@ export function MapWorkspace({
       setProposal(null)
       localStorage.removeItem(key)
     }
+  }
+  function showReview() {
+    if (reviewRef.current) reviewRef.current.open = true
+    window.requestAnimationFrame(() => forecastSectionRef.current?.scrollIntoView())
   }
   function showCalculation() {
     const section = calculationRef.current
@@ -317,7 +323,7 @@ export function MapWorkspace({
   )
   const phase = tournamentPhase(map.series_id ?? "")
   return (
-    <>
+    <div className="game-page">
       <div className="map-navigation">
         <Back
           onClick={() =>
@@ -334,156 +340,113 @@ export function MapWorkspace({
         />
         <SeriesNavigation api={api} map={map} tournament={tournamentKey} />
       </div>
-      <header className="page-heading map-heading">
-        <div className="map-heading-main">
-          <p className="muted">{[map.tournament, phase].filter(Boolean).join(" · ")}</p>
-          <p className="map-number">Карта {map.map_number ?? map.map_id}</p>
-          <h1 className="map-team-heading">
-            <span className="map-heading-side">
-              <small>
-                <span className="team-dot team_a" /> Команда A
-              </small>
-              <TeamIdentity name={map.team_a} size="lg" />
-            </span>
-            <span className="map-heading-side">
-              <small>
-                <span className="team-dot team_b" /> Команда B
-              </small>
-              <TeamIdentity name={map.team_b} size="lg" />
-            </span>
-          </h1>
-          {map.result?.started_at_utc && (
-            <p className="muted">Начало {time(map.result.started_at_utc)} · UTC+7</p>
-          )}
-        </div>
-        <span className="badge">
-          {unplayed ? "Не сыграна" : map.result ? "Карта завершена" : "Ожидается результат"}
-        </span>
-      </header>
-      <MapOutcome map={map} />
+      <MapReview map={map} phase={phase} draft={baseline} />
       {unplayed && <Notice>Серия завершилась до этой карты.</Notice>}
-      {map.analysis_context === "retrospective" && (
-        <Notice>
-          Ретроспективный разбор: карта уже началась или завершена. PRE и POST, рассчитанные сейчас,
-          сохраняются с текущим временем и не являются прогнозами, сделанными до матча.
+      {error && <Notice error>{error}</Notice>}
+      {refreshFailed && (
+        <Notice error>
+          Обновить карту пока не удалось. Показываем последние данные и повторяем запрос
+          автоматически.
         </Notice>
       )}
-      {error && <Notice error>{error}</Notice>}
       {notice && <Notice>{notice}</Notice>}
       {!unplayed && (
-        <nav className="workspace-nav" aria-label="Разделы карты">
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => forecastSectionRef.current?.scrollIntoView()}
-          >
-            <ArrowDown size={15} /> Прогнозы
-          </button>
-          {!locked && (!map.pre || !map.post) && (
-            <button type="button" className="text-button" onClick={showCalculation}>
-              <ArrowDown size={15} /> К расчёту
-            </button>
-          )}
-          {map.series_id && (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => oddsSectionRef.current?.scrollIntoView()}
-            >
-              <ArrowDown size={15} /> Коэффициенты
-            </button>
-          )}
-        </nav>
+        <details
+          className="game-details"
+          ref={reviewRef}
+          onToggle={(e) => {
+            if (e.currentTarget.open) setShowArchive(true)
+          }}
+        >
+          <summary>Подробный разбор модели</summary>
+          <MapOutcome map={map} />
+          {forecastSection}
+          {(!map.result || showArchive) && <CurrentOdds map={map} api={api} />}
+        </details>
       )}
-      {!unplayed && forecastSection}
-      <div ref={oddsSectionRef} className="workspace-anchor">
-        <CurrentOdds map={map} api={api} />
-      </div>
-      {!unplayed && (
-        <section className="workspace-section draft-section" aria-label="Подготовка карты">
-          <div className="editor-toolbar">
-            <div>
-              <h2>Подготовка карты</h2>
-              <p className="muted">
-                {dirty
-                  ? editorLocked
-                    ? "Локальный черновик сохранён. Здесь показан состав с сервера."
-                    : "Черновик сохранён в браузере. Проверьте состав и пики перед POST."
-                  : "Загрузите пики из источника или заполните 10 фиксированных позиций вручную."}
-              </p>
-            </div>
-            <div className="actions">
-              <button type="button" className="primary" disabled={!!busy} onClick={live}>
-                <Radio size={16} />
-                {busy === "live"
-                  ? "Загружаем драфт…"
-                  : map.post || recorded
-                    ? "Получить данные источника"
+      {!unplayed && !map.post && !recorded && (
+        <details className="game-manual">
+          <summary>
+            {locked
+              ? "Ретроспективный расчёт"
+              : dirty
+                ? "Ручной расчёт · есть черновик"
+                : "Ручной расчёт"}
+          </summary>
+          <section className="workspace-section draft-section" aria-label="Подготовка карты">
+            {map.analysis_context === "retrospective" && (
+              <Notice>
+                Карта уже началась или завершена. Новый расчёт будет помечен как ретроспективный.
+              </Notice>
+            )}
+            <div className="editor-toolbar">
+              <div className="actions">
+                <button type="button" className="primary" disabled={!!busy} onClick={live}>
+                  <Radio size={16} />
+                  {busy === "live"
+                    ? "Загружаем драфт…"
                     : locked
                       ? "Загрузить драфт и рассчитать ретроспективный POST"
                       : "Загрузить драфт и рассчитать POST"}
-              </button>
-              <button
-                type="button"
-                className="text-button"
-                disabled={editorLocked || !dirty || !!busy}
-                onClick={discard}
-              >
-                <RotateCcw size={16} />
-                Сбросить
-              </button>
+                </button>
+                {dirty && !editorLocked && (
+                  <button type="button" className="text-button" disabled={!!busy} onClick={discard}>
+                    <RotateCcw size={16} />
+                    Сбросить
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-          {proposal && (
-            <LiveReview
-              proposal={proposal}
-              current={draft}
-              readOnly={editorLocked}
-              cancel={() => setProposal(null)}
-              apply={() => {
-                setEditedDraft(proposal.input)
-                setProposal(null)
-                setNotice("Предложение применено к черновику. Проверьте позиции перед POST.")
-                if (!validatePost(proposal.input, catalog.heroes)) {
-                  window.requestAnimationFrame(showCalculation)
-                }
-              }}
-            />
-          )}
-          <DraftEditor
-            map={map}
-            draft={draft}
-            catalog={catalog}
-            onChange={edit}
-            disabled={locked || !!busy || !!map.post}
-          />
-          <Quotes draft={draft} onChange={edit} map={map} disabled={editorLocked || !!busy} />
-          {locked && !post && (
-            <p className="muted">
-              Карта завершена. Ретроспективный расчёт доступен по драфту из источника.
-            </p>
-          )}
-          {!locked && (
-            <fieldset
-              ref={calculationRef}
-              className="workspace-anchor"
-              aria-label="Расчёт PRE и POST"
-              tabIndex={-1}
-            >
-              <CalculateBar
-                pre={!!map.pre}
-                post={!!map.post}
-                busy={busy}
-                preProblem={preProblem}
-                postProblem={validatePost(draft, catalog.heroes)}
-                picked={draftCompleteness(draft)}
-                onPre={() => calculate("pre_match")}
-                onPost={() => calculate("post_draft")}
+            {proposal && (
+              <LiveReview
+                proposal={proposal}
+                current={draft}
+                readOnly={editorLocked}
+                cancel={() => setProposal(null)}
+                apply={() => {
+                  setEditedDraft(proposal.input)
+                  setProposal(null)
+                  setNotice("Предложение применено к черновику. Проверьте позиции перед POST.")
+                  if (!validatePost(proposal.input, catalog.heroes)) {
+                    window.requestAnimationFrame(showCalculation)
+                  }
+                }}
               />
-            </fieldset>
-          )}
-        </section>
+            )}
+            <DraftEditor
+              map={map}
+              draft={draft}
+              catalog={catalog}
+              onChange={edit}
+              disabled={locked || !!busy || !!map.post}
+            />
+            {locked && !post && (
+              <p className="muted">
+                Карта завершена. Ретроспективный расчёт доступен по драфту из источника.
+              </p>
+            )}
+            {!locked && (
+              <fieldset
+                ref={calculationRef}
+                className="workspace-anchor"
+                aria-label="Расчёт PRE и POST"
+                tabIndex={-1}
+              >
+                <CalculateBar
+                  pre={!!map.pre}
+                  post={!!map.post}
+                  busy={busy}
+                  preProblem={preProblem}
+                  postProblem={validatePost(draft, catalog.heroes)}
+                  picked={draftCompleteness(draft)}
+                  onPre={() => calculate("pre_match")}
+                  onPost={() => calculate("post_draft")}
+                />
+              </fieldset>
+            )}
+          </section>
+        </details>
       )}
-    </>
+    </div>
   )
 }

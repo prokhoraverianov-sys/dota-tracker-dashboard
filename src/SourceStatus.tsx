@@ -49,51 +49,42 @@ export function SourceStatus({ api }: { readonly api: Api }) {
       document.removeEventListener("visibilitychange", refresh)
     }
   }, [api])
+  const ready = !error && data?.model.status === "ready" && data.source.status === "ready"
   return (
-    <div className="source-strip">
-      <Activity size={15} />
-      {error ? (
-        <strong className="warning-text">Проверка состояния недоступна</strong>
-      ) : data ? (
-        <>
-          <strong>Модель: {labels[data.model.status]}</strong>
-          <span>· Источник: {labels[data.source.status]}</span>
-        </>
-      ) : (
-        <strong>Проверяем источники…</strong>
-      )}
-      <details>
-        <summary>Состояние данных</summary>
-        <div className="source-details">
-          {error ? (
-            <p className="warning-text">{error}</p>
-          ) : data ? (
-            <>
-              <p>
-                <strong>Модель: {labels[data.model.status]}</strong> ·{" "}
-                {time(data.model.checked_at_utc)}
-              </p>
-              <p>{data.model.notice}</p>
-              <p>
-                <strong>Источник: {labels[data.source.status]}</strong> ·{" "}
-                {time(data.source.checked_at_utc)}
-              </p>
-              <p>{data.source.notice}</p>
-              <p>
-                Telegram-бот:{" "}
-                {data.polling_active
-                  ? "активно"
-                  : data.polling_enabled
-                    ? "ожидает запуска"
-                    : "отключено"}
-              </p>
-            </>
-          ) : (
-            <p>Состояние ещё не получено.</p>
-          )}
-          <p>Кэш сервера проверяется каждые 30 секунд, пока вкладка открыта.</p>
-        </div>
-      </details>
-    </div>
+    <details className="health-menu">
+      <summary className={!ready ? "warning-text" : ""}>
+        <Activity size={15} />
+        {ready ? "На связи" : error ? "Нет связи" : data ? "Проверить данные" : "Подключение"}
+      </summary>
+      <div className="source-details">
+        {error ? (
+          <p className="warning-text">{error}</p>
+        ) : data ? (
+          <>
+            <p>
+              <strong>Модель: {labels[data.model.status]}</strong> ·{" "}
+              {time(data.model.checked_at_utc)}
+            </p>
+            <p>{data.model.notice}</p>
+            <p>
+              <strong>Источник: {labels[data.source.status]}</strong> ·{" "}
+              {time(data.source.checked_at_utc)}
+            </p>
+            <p>{data.source.notice}</p>
+            <p>
+              Telegram-бот:{" "}
+              {data.polling_active
+                ? "активно"
+                : data.polling_enabled
+                  ? "ожидает запуска"
+                  : "отключено"}
+            </p>
+          </>
+        ) : (
+          <p>Состояние ещё не получено.</p>
+        )}
+        <p>Кэш сервера проверяется каждые 30 секунд, пока вкладка открыта.</p>
+      </div>
+    </details>
   )
 }

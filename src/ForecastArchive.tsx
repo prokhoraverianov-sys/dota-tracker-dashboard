@@ -5,10 +5,9 @@ import { historySchema, type MapDTO, message } from "./contracts"
 import { mapPath, percent, time } from "./domain"
 import { historyCsv, projectHistory } from "./history-results"
 import { SortMaps, TeamFilter } from "./ListControls"
-import { StageVerdict } from "./MapOutcome"
 import { compareCards, localDate, mapDate, matchesSearch } from "./map-list"
-import { evaluateMap } from "./map-outcome"
 import { useListPosition, useViewChoice } from "./navigation"
+import { resultsFor } from "./results"
 import { recentSchedule } from "./schedule-cache"
 import { Empty, Notice } from "./ui"
 import { TeamIdentity } from "./VisualIdentity"
@@ -193,7 +192,7 @@ export function ForecastArchive({ api, navigate }: { api: Api; navigate: (path: 
                 ? "Загружаем полный архив…"
                 : error
                   ? "Обновление не удалось."
-                  : "Время UTC+7. Вероятности и изменение показаны для первой команды."}
+                  : "UTC+7 · Вероятности первой команды до драфта и после него при весе 0,5."}
             </p>
           </div>
           <div className="actions">
@@ -247,15 +246,14 @@ export function ForecastArchive({ api, navigate }: { api: Api; navigate: (path: 
                     <th>Победитель</th>
                     <th>Изменение A</th>
                     <th>PRE · A</th>
-                    <th>POST · A</th>
+                    <th>POST 0,5 · A</th>
                   </tr>
                 </thead>
                 <tbody className="tracked-map-rows">
                   {visible.slice(first, first + pageSize).map((map) => {
-                    const a = evaluateMap(map, "pre").forecast?.analysis.shadow_forecast
-                      ?.winner_probability_team_a
-                    const b = evaluateMap(map, "post").forecast?.analysis.shadow_forecast
-                      ?.winner_probability_team_a
+                    const { picks } = resultsFor(map)
+                    const a = picks[0]?.probability
+                    const b = picks[2]?.probability
                     const key = keys.get(map.tournament ?? "")
                     const path =
                       mapPath(map) + (key ? `?tournament=${encodeURIComponent(key)}` : "")
@@ -297,14 +295,25 @@ export function ForecastArchive({ api, navigate }: { api: Api; navigate: (path: 
                             ? "—"
                             : `${b > a ? "+" : ""}${((b - a) * 100).toFixed(2).replace(".", ",")} п.п.`}
                         </td>
-                        <td data-mobile-label="PRE · A">
-                          {percent(a)}
-                          <StageVerdict map={map} stage="pre" />
-                        </td>
-                        <td data-mobile-label="POST · A">
-                          {percent(b)}
-                          <StageVerdict map={map} stage="post" />
-                        </td>
+                        {[0, 2].map((index) => {
+                          const pick = picks[index]
+                          return (
+                            <td
+                              key={index}
+                              data-mobile-label={index === 0 ? "PRE · A" : "POST 0,5 · A"}
+                            >
+                              {percent(pick?.probability)}
+                              <small
+                                className={
+                                  pick?.won == null ? "muted" : pick.won ? "hit-text" : "miss-text"
+                                }
+                              >
+                                {pick?.team}
+                                {pick?.won != null && (pick.won ? " · Зашло" : " · Не зашло")}
+                              </small>
+                            </td>
+                          )
+                        })}
                       </tr>
                     )
                   })}

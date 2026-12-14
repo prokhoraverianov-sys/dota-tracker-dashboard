@@ -164,18 +164,9 @@ export function PublicArchive({
           archive
         />
       ) : (
-        <div className={section === "/stats" ? "report-view statistics-view" : undefined}>
-          <Header
-            title={
-              section === "/stats"
-                ? "Статистика"
-                : section === "/history"
-                  ? "История"
-                  : "Результаты турниров"
-            }
-            subtitle="Опубликованные карты и прогнозы."
-          />
-          {section === "/stats" && <TournamentWorkbooks />}
+        <div className="results-page">
+          <Header title="Результаты" subtitle="Опубликованные карты и прогнозы." />
+          <TournamentWorkbooks />
           <TournamentPicker
             api={archiveReader}
             value={selected}
@@ -186,7 +177,6 @@ export function PublicArchive({
             api={archiveReader}
             tournament={selected}
             initialSearch={filters.get("series") ?? ""}
-            stats={section === "/stats"}
           />
         </div>
       )}

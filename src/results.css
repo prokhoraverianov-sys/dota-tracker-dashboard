@@ -1,0 +1,518 @@
+.results-page {
+  max-width: 1190px;
+  margin: auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.results-top,
+.results-controls,
+.results-matches header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.results-top {
+  margin: 8px 0 16px;
+}
+.results-top h1 {
+  font-size: 24px;
+  letter-spacing: -0.035em;
+  margin: 0 8px 0 0;
+}
+.results-top .open-archive {
+  margin-left: auto;
+}
+.results-page :is(input, select),
+.results-options {
+  min-width: 0;
+  height: 36px;
+  padding: 4px 10px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--sidebar);
+}
+.results-page .event-picker {
+  width: auto;
+  max-width: 100%;
+  font-weight: 600;
+  font-size: 15px;
+}
+.results-options {
+  display: grid;
+  place-items: center;
+}
+.results-menu {
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: min(92vw, 350px);
+  box-shadow: 0 20px 60px #0008;
+}
+.results-menu::backdrop {
+  background: #02070d75;
+}
+.results-menu button,
+.app-shell .results-menu .stats-workbooks a {
+  display: block;
+  width: 100%;
+  font-size: 14px;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  text-align: left;
+  color: var(--text);
+  padding: 9px 12px;
+}
+.results-menu button:hover,
+.app-shell .results-menu .stats-workbooks a:hover,
+.results-options:hover {
+  background: var(--raised);
+}
+.results-menu p {
+  border-top: 1px solid var(--line);
+  margin: 8px 0 0;
+  padding: 12px;
+  color: var(--muted);
+}
+.app-shell .results-menu .stats-workbooks,
+.app-shell .results-menu .stats-workbooks ul {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+.app-shell .results-menu .stats-workbooks h2 {
+  display: none;
+}
+.results-controls {
+  margin-bottom: 16px;
+  gap: 8px;
+}
+.results-controls select {
+  flex: 1;
+  max-width: 260px;
+}
+.results-controls select:nth-child(2) {
+  flex: 1.4;
+  max-width: 340px;
+}
+.bank-summary {
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.bank-summary table,
+.results-log {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 0;
+}
+.bank-summary :is(th, td),
+.results-log :is(th, td) {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 400;
+  padding: 9px 16px;
+  height: auto;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text);
+  line-height: 1.4;
+  white-space: normal;
+}
+.bank-summary th:first-child {
+  text-align: left;
+}
+.bank-summary thead th,
+.results-log thead th,
+.bank-summary .metric-help-trigger {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.bank-summary thead,
+.results-log thead {
+  background: #0e1721;
+}
+.bank-summary tbody td:last-child {
+  font-weight: 650;
+}
+.bank-summary > table tbody tr {
+  position: relative;
+}
+.bank-summary tbody th button {
+  padding: 0;
+  background: none;
+  font-weight: 600;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  font-size: inherit;
+  white-space: nowrap;
+}
+.bank-summary tbody th button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.bank-summary tbody tr.chosen {
+  background: #17332f;
+  box-shadow: inset 3px 0 var(--mint);
+}
+.bank-summary th button[aria-pressed="true"] {
+  color: var(--mint);
+}
+.bank-summary > table tbody tr:hover,
+.results-log tbody tr:hover {
+  background: var(--raised);
+}
+.results-page td.hit-text {
+  color: var(--mint);
+}
+.results-page td.miss-text {
+  color: var(--error);
+}
+.calculation-notes {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: auto;
+}
+.calculation-notes summary {
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.calculation-notes summary span:first-child {
+  margin-right: auto;
+}
+.calculation-notes summary span:last-child {
+  color: var(--cyan);
+}
+.calculation-notes summary::after {
+  content: "⌄";
+  color: var(--cyan);
+}
+.calculation-notes[open] summary::after {
+  transform: rotate(180deg);
+}
+.calculation-notes p {
+  margin: 6px 16px 14px;
+  max-width: 900px;
+}
+.calculation-notes table {
+  min-width: 620px;
+  margin-bottom: 12px;
+}
+.calculation-notes table :is(td, th) {
+  font-size: 12px;
+  padding: 8px;
+}
+.results-matches header {
+  margin: 22px 0 11px;
+}
+.results-matches h2 {
+  margin-right: auto;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.results-matches h2 span {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 16px;
+  margin-left: 5px;
+}
+.results-matches input {
+  width: 205px;
+}
+.results-matches select {
+  width: auto;
+}
+.results-log :is(td, th) {
+  padding: 9px 10px;
+  text-align: left;
+  font-size: 13px;
+}
+.results-log tr > :nth-last-child(-n + 2) {
+  text-align: right;
+}
+.results-log tr > :last-child {
+  font-weight: 600;
+}
+.results-log small {
+  display: block;
+  color: var(--muted);
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+.results-log tbody tr {
+  position: relative;
+}
+.result-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.result-pair::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.result-pair:hover {
+  color: var(--mint);
+}
+.result-pair .team-identity {
+  font-size: 13px;
+}
+.results-log td > span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.results-log td > span svg {
+  flex: none;
+}
+.results-log thead th {
+  position: sticky;
+  top: 61px;
+  background: #101a26;
+  z-index: 2;
+}
+@media (max-width: 960px) {
+  .results-page .wide {
+    display: none;
+  }
+  .results-log :is(td, th) {
+    padding: 8px 6px;
+  }
+  .result-pair .team-mark {
+    display: none;
+  }
+  .results-log thead th {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  .results-top {
+    gap: 6px;
+    margin: 0 0 10px;
+    flex-wrap: wrap;
+  }
+  .results-top h1 {
+    font-size: 19px;
+  }
+  .results-top .event-picker {
+    order: 3;
+    width: 100%;
+    font-size: 14px;
+  }
+  .results-top .open-archive {
+    font-size: 12px;
+    gap: 4px;
+    padding: 4px;
+  }
+  .results-top .results-options {
+    padding: 5px 8px;
+    height: 32px;
+  }
+  .results-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .results-controls select,
+  .results-controls select:nth-child(2) {
+    max-width: none;
+    width: 100%;
+    font-size: 12px;
+    padding: 4px;
+  }
+  .bank-summary :is(th, td) {
+    font-size: clamp(11px, 3.14vw, 14px);
+    padding: 10px 4px;
+    white-space: nowrap;
+  }
+  .bank-summary :is(th, td):first-child {
+    padding-left: 8px;
+  }
+  .bank-summary :is(th, td):last-child {
+    padding-right: 8px;
+  }
+  .bank-summary thead th,
+  .bank-summary .metric-help-trigger {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .bank-summary .metric-help-trigger {
+    gap: 2px;
+  }
+  .bank-summary .metric-help-icon {
+    display: none;
+  }
+  .calculation-notes summary {
+    gap: 5px;
+    font-size: 11px;
+    padding: 9px 8px;
+  }
+  .results-matches header {
+    margin: 16px 0 6px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .results-matches h2 {
+    font-size: 16px;
+  }
+  .results-matches input {
+    flex: 1;
+    width: 0;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .results-matches select {
+    width: 126px;
+    font-size: 12px;
+    padding: 4px;
+  }
+  .results-log,
+  .results-log tbody {
+    display: block;
+  }
+  .results-log thead {
+    display: none;
+  }
+  .results-log tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px 10px;
+    padding: 11px 2px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .results-log tbody td {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    text-align: left;
+  }
+  .results-log td:first-child {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 11.5px;
+  }
+  .results-log td:first-child small {
+    margin: 0;
+  }
+  .results-log td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .result-pair .team-mark {
+    display: inline-flex;
+  }
+  .result-pair {
+    gap: 6px;
+  }
+  .results-log td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-bottom: 2px;
+  }
+  .results-log td:nth-child(3) small {
+    display: inline;
+    margin-left: 5px;
+  }
+  .results-log td:nth-last-child(-n + 2) {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .results-log td:last-child {
+    grid-column: 2 / -1;
+    justify-content: flex-end;
+  }
+  .results-log td:nth-last-child(2) {
+    white-space: nowrap;
+  }
+  .results-log td:nth-last-child(2) small {
+    margin: 0;
+  }
+}
+@media (max-width: 420px) {
+  .results-matches h2 {
+    width: 100%;
+  }
+  .open-archive svg {
+    display: none;
+  }
+  .results-log td:nth-last-child(2) {
+    grid-column: 1 / 3;
+  }
+  .results-log td:last-child {
+    grid-column: 3;
+    white-space: nowrap;
+  }
+  .results-log td:last-child::before {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .bank-summary :is(td, th) {
+    padding-inline: 2px;
+    font-size: 10.5px;
+  }
+  .bank-summary thead th,
+  .bank-summary .metric-help-trigger {
+    font-size: 10px;
+  }
+}
+
+.bank-summary th .metric-help-trigger {
+  justify-content: flex-end;
+  min-height: 0;
+  padding: 0;
+}
+.bank-summary thead th .metric-help {
+  display: inline-flex;
+  justify-content: flex-end;
+  width: auto;
+}
+.results-controls select:last-of-type {
+  max-width: none;
+}
+.results-log tbody td[title] {
+  position: relative;
+}
+
+.results-page .tracked-map-rows td small {
+  display: block;
+  font-size: 12px;
+}
+.results-page .tracked-map-rows td {
+  padding-block: 9px;
+}
+.results-page .archive-heading h2 {
+  font-size: 18px;
+}
+.results-page .history-panel {
+  margin-top: 14px;
+}
