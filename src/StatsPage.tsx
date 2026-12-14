@@ -1,6 +1,6 @@
-import { useState } from "react"
 import type { Api } from "./api"
 import type { Catalog } from "./contracts"
+import { useViewChoice } from "./navigation"
 import { SavedStats } from "./SavedStats"
 import { TournamentWorkbooks } from "./StatsHelp"
 import { mainTournament, TournamentPicker } from "./TournamentPicker"
@@ -19,17 +19,18 @@ export function StatsPage({
   readonly tournament: string
   readonly navigate: (path: string) => void
 }) {
-  const [view, setView] = useState<"tournament" | "saved" | "archive">("tournament")
+  const [view, setView] = useViewChoice("pane", "tournament")
   const selected = tournament || mainTournament
   return (
     <div className="report-view statistics-view">
-      <Header title="Статистика" subtitle="Результаты карт и точность прогнозов PRE и POST." />
-      <TournamentWorkbooks />
-      <TournamentPicker
-        api={api}
-        value={selected}
-        onChange={(key) => navigate(`/stats?tournament=${encodeURIComponent(key)}`)}
-      />
+      <Header title="Статистика" subtitle="Точность прогнозов и условный банк по пяти сценариям." />
+      {view !== "saved" && (
+        <TournamentPicker
+          api={api}
+          value={selected}
+          onChange={(key) => navigate(`/stats?tournament=${encodeURIComponent(key)}`)}
+        />
+      )}
       <fieldset className="view-tabs" aria-label="Выбор данных">
         <button
           type="button"
@@ -37,7 +38,7 @@ export function StatsPage({
           aria-pressed={view === "tournament"}
           onClick={() => setView("tournament")}
         >
-          Карты турнира
+          Сравнение сценариев
         </button>
         <button
           type="button"
@@ -58,6 +59,7 @@ export function StatsPage({
           </button>
         )}
       </fieldset>
+      <TournamentWorkbooks />
       {view === "tournament" ? (
         <TrackedReport key={selected} api={api} tournament={selected} stats />
       ) : view === "archive" ? (

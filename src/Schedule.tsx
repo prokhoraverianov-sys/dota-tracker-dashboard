@@ -1,18 +1,19 @@
 import { ArrowRight, ChevronDown, RefreshCw } from "lucide-react"
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react"
-import type { z } from "zod"
 import type { Api } from "./api"
-import { message, scheduleSchema } from "./contracts"
+import { message } from "./contracts"
 import { mapPath, mapStatus, query, time } from "./domain"
 import { DREAMLEAGUE, dreamLeaguePhase, dreamLeagueRosters } from "./dreamleague"
 import { EventOverview } from "./EventOverview"
 import { type GroupStanding, type GroupStandingTable, GroupTables } from "./GroupTables"
 import { MarketBoard } from "./MarketBoard"
 import { evaluateMap, originalPreForecast } from "./map-outcome"
+import { savedExpansion, useListPosition, useViewChoice } from "./navigation"
 import { PlayIn } from "./PlayIn"
 import { PlayoffBracket } from "./PlayoffBracket"
 import { PLAY_IN_KEY } from "./playin-data"
 import { BLAST_TOURNAMENT, blastPlayoffBracket } from "./playoff-bracket"
+import { loadSchedule, recentSchedule } from "./schedule-cache"
 import { type ScheduleSeries, seriesResult } from "./series-result"
 import { TournamentPicker } from "./TournamentPicker"
 import { tournamentPhase } from "./tournament-phase"
@@ -24,7 +25,6 @@ const TournamentPrices = lazy(() =>
   import("./TournamentPrices").then(({ TournamentPrices }) => ({ default: TournamentPrices })),
 )
 
-type ScheduleData = z.infer<typeof scheduleSchema>
 type Series = ScheduleSeries
 type Section = "all" | "groups" | "playoff" | "markets" | "teams"
 const swissGroup = { id: "dreamleague-swiss", name: "Таблица швейцарского этапа" }
@@ -114,7 +114,7 @@ function SeriesRow({
   )
   const preCount = applicablePre.filter(({ map }) => originalPreForecast(map)).length
   return (
-    <details className="playin-series tracker-series">
+    <details className="playin-series tracker-series" {...savedExpansion(series.series_id)}>
       <summary>
         <span className="tracker-series-date">
           <strong>{time(series.starts_at_utc)}</strong>
@@ -131,6 +131,19 @@ function SeriesRow({
             <TeamIdentity name={series.team_b} size="md" />
             <strong>{scored ? score.b : "–"}</strong>
           </span>
+        </span>
+        <span className="map-shortcuts">
+          {played.map(({ map }) => (
+            <a
+              key={map.map_number}
+              href={`#${mapPath(map)}?${query({ tournament })}`}
+              aria-label={`Открыть карту ${map.map_number} · ${series.team_a} — ${series.team_b}`}
+              title={`Карта ${map.map_number} · ${mapStatus(map)}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {map.map_number}
+            </a>
+          ))}
         </span>
         <span className="tracker-series-status">
           <span>BO{series.best_of}</span>
@@ -212,7 +225,7 @@ export function Schedule({ api, tournament, navigate, view, archive }: ScheduleP
               ? "1win Essence III · Play-In"
               : "Расписание"
         }
-        subtitle="Откройте серию для просмотра карт. Время UTC+7."
+        subtitle="Время UTC+7. Номер открывает карту, строка серии — подробности."
       />
       <TournamentPicker
         api={api}
@@ -259,10 +272,11 @@ export function Schedule({ api, tournament, navigate, view, archive }: ScheduleP
 function ScheduleContents({ api, tournament, navigate, view, archive }: ScheduleProps) {
   const matchesId = useId()
   const matchesHeading = useRef<HTMLHeadingElement>(null)
-  const [group, setGroup] = useState("")
-  const [team, setTeam] = useState("")
-  const [date, setDate] = useState("")
-  const [data, setData] = useState<ScheduleData | null>(null)
+  const [group, setGroup] = useViewChoice("group")
+  const [team, setTeam] = useViewChoice("team")
+  const [date, setDate] = useViewChoice("date")
+  const [data, setData] = useState(() => recentSchedule(api, tournament))
+  useListPosition(!!data)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(true)
   const [refresh, setRefresh] = useState(0)
@@ -275,7 +289,7 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
       pending = true
       if (manual) setBusy(true)
       try {
-        const result = await api.request(`/schedule?${query({ tournament })}`, scheduleSchema)
+        const result = await loadSchedule(api, tournament)
         if (active) {
           setData(result)
           setError("")
@@ -330,7 +344,7 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
     view === "markets" ||
     (dreamLeague && view === "teams")
       ? view
-      : groups.size
+      : groups.size && !dreamLeague
         ? "groups"
         : "all"
   const teams = [...new Set(series.flatMap((item) => [item.team_a, item.team_b]))].sort((a, b) =>
@@ -359,7 +373,7 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
       const aDone = seriesResult(a).done
       const bDone = seriesResult(b).done
       if (aDone !== bDone) return Number(aDone) - Number(bDone)
-      return active === "groups" || !aDone
+      return !aDone
         ? a.starts_at_utc.localeCompare(b.starts_at_utc)
         : b.starts_at_utc.localeCompare(a.starts_at_utc)
     })
@@ -396,9 +410,6 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
                 className="secondary"
                 aria-pressed={active === key}
                 onClick={() => {
-                  setGroup("")
-                  setTeam("")
-                  setDate("")
                   navigate(`/schedule?${query({ tournament, view: key })}`)
                 }}
               >
@@ -555,6 +566,19 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
                     </option>
                   ))}
                 </select>
+                {(group || team || date) && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      setGroup("")
+                      setTeam("")
+                      setDate("")
+                    }}
+                  >
+                    Сбросить
+                  </button>
+                )}
                 <button
                   type="button"
                   className="secondary"
@@ -566,6 +590,14 @@ function ScheduleContents({ api, tournament, navigate, view, archive }: Schedule
                 </button>
               </div>
             </div>
+            {visible.length > 0 && (
+              <div className="series-columns" aria-hidden="true">
+                <span>Время и этап</span>
+                <span>Команды и счёт</span>
+                <span>Карты</span>
+                <span>Серия</span>
+              </div>
+            )}
             {visible.map((item) => (
               <SeriesRow
                 key={item.series_id}

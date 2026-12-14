@@ -189,6 +189,25 @@ export function reportPrice(map: MapDTO, stage: MapStage, side: "A" | "B") {
   }
 }
 
+// Match the actual first prices selected by reportPrice, not a later pair from the same list.
+export function sameReportMarket(map: MapDTO) {
+  const first = (phase: MapStage) =>
+    phaseQuotes(map, phase).find((q) => providerLabel(q.provider) === "Polymarket")
+  const pre = first("pre"),
+    post = first("post")
+  if (pre || post) {
+    if (!pre || !post) return false
+    const market = exactPolymarketMap(map, pre)
+    return (
+      !!market &&
+      market === exactPolymarketMap(map, post) &&
+      (!pre.event_id || !post.event_id || pre.event_id === post.event_id)
+    )
+  }
+  const a = archivedPhaseQuote(map, "pre"),
+    b = archivedPhaseQuote(map, "post")
+  return !!a && a.marketId === b?.marketId
+}
 export function reportPriceChange(map: MapDTO) {
   if (map.result_conflict || map.play_status === "unplayed" || map.pre_status === "unplayed")
     return null

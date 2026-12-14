@@ -8,6 +8,7 @@ export const mainTournament = "1win-essence-3"
 const dreamLeagueOption = { key: DREAMLEAGUE.key, name: DREAMLEAGUE.name }
 const known = [
   dreamLeagueOption,
+  { key: "blast-slam-ix", name: "BLAST Slam IX" },
   { key: mainTournament, name: "1win Essence III" },
   { key: "pari-universe", name: "PARI Universe" },
   { key: PLAY_IN_KEY, name: PLAY_IN_NAME },
@@ -34,7 +35,13 @@ export function TournamentPicker({
         if (tournaments?.length)
           setOptions([
             dreamLeagueOption,
-            ...tournaments.filter((entry) => entry.key !== DREAMLEAGUE.key),
+            ...tournaments
+              .filter((entry) => entry.key !== DREAMLEAGUE.key)
+              .sort(
+                (a, b) =>
+                  known.findIndex((item) => item.key === a.key) -
+                  known.findIndex((item) => item.key === b.key),
+              ),
           ])
       })
       .catch(() => {

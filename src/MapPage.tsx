@@ -36,7 +36,7 @@ export function MapPage({
   if (!map)
     return (
       <>
-        <Back onClick={() => navigate("/schedule")} />
+        <Back onClick={() => navigate(`/schedule?${path.split("?")[1] ?? ""}`)} />
         {error ? (
           <Notice error>
             {error}

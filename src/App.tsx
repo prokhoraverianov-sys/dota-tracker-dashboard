@@ -10,6 +10,7 @@ import {
 } from "./api"
 import { type Catalog, catalogSchema, message, type Session } from "./contracts"
 import { Login } from "./Login"
+import { currentRoute, landingRoute, recordRoute } from "./navigation"
 import { Schedule } from "./Schedule"
 import { SourceStatus } from "./SourceStatus"
 import { Empty, Notice, Shell } from "./ui"
@@ -37,9 +38,10 @@ export function App() {
   const [archiveOnly, setArchiveOnly] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [connectedAttempt, setConnectedAttempt] = useState(-1)
-  const [route, setRoute] = useState(
-    () => window.location.hash.slice(1) || "/schedule?tournament=1win-essence-3",
-  )
+  const [route, setRoute] = useState(() => {
+    if (!window.location.hash) history.replaceState(null, "", `#${landingRoute()}`)
+    return currentRoute()
+  })
   const selectedTournament = new URLSearchParams(route.split("?")[1]).get("tournament") ?? ""
   const playInOverview =
     route.split("?")[0] === "/schedule" && selectedTournament === "1win-essence-3-play-in"
@@ -124,7 +126,7 @@ export function App() {
       }
     }
     const change = () => {
-      const next = window.location.hash.slice(1) || "/schedule"
+      const next = currentRoute()
       if (next === previous.current) return
       if (
         dirty.current &&
@@ -135,11 +137,13 @@ export function App() {
         history.replaceState(null, "", `#${previous.current}`)
         return
       }
+      recordRoute(previous.current, next)
       previous.current = next
       setRoute(next)
       dirty.current = false
       window.scrollTo(0, 0)
     }
+    history.scrollRestoration = "manual"
     window.addEventListener("beforeunload", unload)
     window.addEventListener("hashchange", change)
     return () => {
@@ -240,7 +244,7 @@ export function App() {
           />
         ) : (
           <Schedule
-            key={playInOverview ? route : selectedTournament}
+            key={route}
             api={api}
             navigate={navigate}
             tournament={selectedTournament}

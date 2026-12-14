@@ -110,6 +110,9 @@ async function mockApi(page, home, initialCard) {
       }
       if (path === "/catalog")
         return route.fulfill({ json: { teams: [], heroes: [...heroes_a, ...heroes_b], timezone: "Asia/Bangkok" } })
+      if (path === "/schedule") return route.fulfill({ json: {
+        tournament: "1win Essence III", refreshed_at_utc: null, dates: [], series: [],
+      } })
       if (path === "/maps/43") return route.fulfill({ json: finishedCard })
       if (path === activePath) return route.fulfill({ json: active })
       if (path === "/series/e3-g-b1/maps/1/odds") return route.fulfill({ json: missing })
@@ -477,6 +480,59 @@ async function verifyFinishedCard(browser, home) {
   })
 }
 
+async function verifyListNavigation(browser, home) {
+  const page = await browser.newPage({viewport: {width:390,height:700}})
+  page.setDefaultTimeout(10000)
+  try {
+    const fixture = await mockApi(page, home, completed)
+    await page.route("**/data/completed-forecasts.json", route => route.fulfill({json:archive}))
+    let historyReads = 0
+    await page.route("**/api/v1/history*", route => {
+      historyReads++
+      return route.fulfill({json:{items:archive["e3-g-b1"]}})
+    })
+    await page.goto(new URL("#/schedule?tournament=1win-essence-3&view=all", home).href)
+    await page.locator(".tracker-series").first().waitFor()
+    await page.getByLabel("Команда",{exact:true}).selectOption({label:completed.team_a})
+    const row = page.locator(".tracker-series").filter({has:page.locator('.map-shortcuts a[href*="/maps/43?"]')})
+    await row.locator("summary").click()
+    const card = row.locator('.map-button[href*="/maps/43?"]')
+    await card.scrollIntoViewIfNeeded()
+    const before = await page.evaluate(()=>scrollY)
+    assert(before>0)
+    await card.click()
+    await page.locator(".map-heading").waitFor()
+    await page.goBack()
+    await row.locator(".map-button").first().waitFor()
+    assert.equal(await page.getByLabel("Команда",{exact:true}).inputValue(),completed.team_a)
+    assert(Math.abs(before-await page.evaluate(()=>scrollY))<25)
+    await row.locator('.map-shortcuts a[href*="/maps/43?"]').click()
+    await page.getByRole("navigation",{name:"Карты серии"}).waitFor()
+    await page.getByRole("button",{name:"К расписанию"}).click()
+    await row.locator(".map-button").first().waitFor()
+    await page.getByRole("button",{name:"История",exact:true}).click()
+    const cards=page.locator(".tracked-map-rows tr")
+    await cards.first().waitFor()
+    const newest=await cards.first().innerText()
+    await page.getByLabel("Сортировка карт").selectOption("old")
+    assert.notEqual(await cards.first().innerText(),newest)
+    await page.getByRole("searchbox",{name:"Поиск по картам"}).fill("9086875606")
+    assert.equal(await cards.count(),1)
+    await cards.locator(".tracked-map-pair").click()
+    await page.getByRole("button",{name:"К истории"}).click()
+    await cards.first().waitFor()
+    assert.equal(await cards.count(),1)
+    assert.equal(await page.getByLabel("Сортировка карт").inputValue(),"old")
+    await page.getByRole("button",{name:/Архив прогнозов/}).click()
+    await page.getByRole("button",{name:/CSV/}).and(page.locator(":enabled")).waitFor()
+    await page.getByLabel("Команда",{exact:true}).selectOption({label:completed.team_a})
+    await page.getByLabel("Поиск в архиве").fill("9086875606")
+    assert.equal(await cards.count(),1)
+    assert.equal(historyReads,1)
+    assert.deepEqual(fixture.writes,[])
+    assert.deepEqual(fixture.unexpected,[])
+  } finally { await page.close() }
+}
 async function main() {
   const { preview } = await import("vite")
   const server = await preview({ preview: { host: "127.0.0.1", port: 0 } })
@@ -487,6 +543,7 @@ async function main() {
       headless: true,
     })
     try {
+      await verifyListNavigation(browser, home)
       await verifyActiveCard(browser, home)
       await verifyManualPost(browser, home)
       await verifyAutomaticPost(browser, home)

@@ -156,7 +156,7 @@ export function PublicArchive({
         </>
       ) : section === "/schedule" ? (
         <Schedule
-          key={selected}
+          key={route}
           api={archiveReader}
           tournament={selected}
           navigate={navigate}

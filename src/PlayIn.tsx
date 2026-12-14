@@ -4,6 +4,7 @@ import type { Api } from "./api"
 import { message } from "./contracts"
 import { time } from "./domain"
 import { GroupTables } from "./GroupTables"
+import { savedExpansion, useListPosition, useViewChoice } from "./navigation"
 import {
   duration,
   groupName,
@@ -332,7 +333,7 @@ function Fixtures({
       {series.length ? (
         series.map((item) => (
           <article key={item.key}>
-            <details className="playin-series">
+            <details className="playin-series" {...savedExpansion(item.key)}>
               <summary>
                 <span className="playin-series-date">
                   <strong>
@@ -389,7 +390,9 @@ function Fixtures({
                     key={number}
                     type="button"
                     className="secondary"
-                    onClick={() => navigate(playInMapPath(item.key, number))}
+                    onClick={() =>
+                      navigate(`${playInMapPath(item.key, number)}?tournament=${PLAY_IN_KEY}`)
+                    }
                   >
                     Анализ карты {number}
                   </button>
@@ -572,9 +575,11 @@ export function PlayIn({
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(true)
   const [refresh, setRefresh] = useState(0)
-  const [group, setGroup] = useState("")
-  const [team, setTeam] = useState(
-    () => new URLSearchParams(window.location.hash.split("?")[1]).get("team") ?? "",
+  useListPosition(!!data)
+  const [group, setGroup] = useViewChoice("group")
+  const [team, setTeam] = useViewChoice(
+    "team",
+    new URLSearchParams(window.location.hash.split("?")[1]).get("team") ?? "",
   )
   // biome-ignore lint/correctness/useExhaustiveDependencies: Manual refresh uses the same source and preserves the last successful snapshot.
   useEffect(() => {

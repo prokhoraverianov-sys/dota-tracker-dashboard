@@ -6,8 +6,10 @@ import {
   History,
   LogOut,
   Swords,
+  Wallet,
 } from "lucide-react"
 import { type ReactNode, useId } from "react"
+import { homeRoute, sourceList } from "./navigation"
 import { TeamLogoTournament } from "./VisualIdentity"
 
 export function Notice({
@@ -78,7 +80,10 @@ export function Shell({
   const tournament =
     new URLSearchParams(route.split("?")[1]).get("tournament") ??
     (section === "/schedule" ? "pari-universe" : "")
-  const active = section === "/history" || section === "/stats" ? section : "/schedule"
+  const source = sourceList()
+  const active =
+    source?.split("?")[0] ??
+    (section === "/history" || section === "/stats" ? section : "/schedule")
   return (
     <div className="app-shell">
       <a
@@ -97,7 +102,7 @@ export function Shell({
             type="button"
             className="brand brand-home"
             aria-label="Dota Tracker · к матчам"
-            onClick={() => navigate("/schedule")}
+            onClick={() => navigate(source?.startsWith("/schedule") ? source : homeRoute)}
           >
             <span className="brand-mark">
               <Swords size={22} />
@@ -113,9 +118,11 @@ export function Shell({
                 aria-current={active === item.path ? "page" : undefined}
                 onClick={() =>
                   navigate(
-                    tournament
-                      ? `${item.path}?tournament=${encodeURIComponent(tournament)}`
-                      : item.path,
+                    source && active === item.path
+                      ? source
+                      : tournament
+                        ? `${item.path}?tournament=${encodeURIComponent(tournament)}`
+                        : item.path,
                   )
                 }
               >
@@ -124,7 +131,7 @@ export function Shell({
               </button>
             ))}
             <a className="nav-item" href="https://execution.13-50-21-185.sslip.io/">
-              Исполнение
+              <Wallet size={18} /> Исполнение
             </a>
           </nav>
           <div className="topbar-meta">
@@ -144,9 +151,22 @@ export function Shell({
   )
 }
 export function Back({ onClick }: { readonly onClick: () => void }) {
+  const source = sourceList()
   return (
-    <button type="button" className="text-button" onClick={onClick}>
-      <ArrowLeft size={16} />К расписанию
+    <button
+      type="button"
+      className="text-button"
+      onClick={() => {
+        if (source) window.location.hash = source
+        else onClick()
+      }}
+    >
+      <ArrowLeft size={16} />
+      {source?.startsWith("/history")
+        ? "К истории"
+        : source?.startsWith("/stats")
+          ? "К статистике"
+          : "К расписанию"}
     </button>
   )
 }

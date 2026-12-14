@@ -1,8 +1,8 @@
-import { useState } from "react"
 import type { Api } from "./api"
 import { CompletedHistory } from "./CompletedHistory"
 import type { Catalog } from "./contracts"
 import { ForecastArchive } from "./ForecastArchive"
+import { useViewChoice } from "./navigation"
 import { mainTournament, TournamentPicker } from "./TournamentPicker"
 import { TrackedReport } from "./TrackedReport"
 import { Header } from "./ui"
@@ -20,16 +20,21 @@ export function HistoryPage({
   readonly initialSearch: string
   readonly tournament: string
 }) {
-  const [view, setView] = useState<"matches" | "archive" | "pari">("matches")
+  const [view, setView] = useViewChoice("pane", "matches")
   const selected = tournament || mainTournament
   return (
     <div className="report-view history-view">
-      <Header title="История" subtitle="Карты, результаты и архив прогнозов." />
-      <TournamentPicker
-        api={api}
-        value={selected}
-        onChange={(key) => navigate(`/history?tournament=${encodeURIComponent(key)}`)}
+      <Header
+        title="История"
+        subtitle="Результаты и выбор модели до и после драфта. Время UTC+7."
       />
+      {view !== "archive" && (
+        <TournamentPicker
+          api={api}
+          value={selected}
+          onChange={(key) => navigate(`/history?tournament=${encodeURIComponent(key)}`)}
+        />
+      )}
       <fieldset className="view-tabs" aria-label="Вид истории">
         <button
           type="button"
@@ -37,7 +42,7 @@ export function HistoryPage({
           aria-pressed={view === "matches"}
           onClick={() => setView("matches")}
         >
-          Матчи турнира
+          Карты турнира
         </button>
         <button
           type="button"
@@ -69,7 +74,7 @@ export function HistoryPage({
       ) : view === "pari" ? (
         <CompletedHistory api={api} catalog={catalog} initialSearch={initialSearch} />
       ) : (
-        <ForecastArchive api={api} catalog={catalog} navigate={navigate} />
+        <ForecastArchive api={api} navigate={navigate} />
       )}
     </div>
   )

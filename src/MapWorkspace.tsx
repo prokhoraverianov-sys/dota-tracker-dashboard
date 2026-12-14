@@ -24,6 +24,7 @@ import { MapOutcome } from "./MapOutcome"
 import { evaluateMap, preForecastBlock, retrospectiveForecast } from "./map-outcome"
 import { PLAY_IN_NAME, PLAY_IN_ROUTE } from "./playin-data"
 import { Quotes } from "./Quotes"
+import { SeriesNavigation } from "./SeriesNavigation"
 import { tournamentPhase } from "./tournament-phase"
 import { Back, Notice } from "./ui"
 import { TeamIdentity } from "./VisualIdentity"
@@ -317,19 +318,22 @@ export function MapWorkspace({
   const phase = tournamentPhase(map.series_id ?? "")
   return (
     <>
-      <Back
-        onClick={() =>
-          navigate(
-            tournamentKey
-              ? `/schedule?tournament=${encodeURIComponent(tournamentKey)}`
-              : map.tournament === PLAY_IN_NAME || map.series_id?.startsWith("e3pi-")
-                ? PLAY_IN_ROUTE
-                : map.tournament === "1win Essence III"
-                  ? "/schedule?tournament=1win-essence-3"
-                  : "/schedule",
-          )
-        }
-      />
+      <div className="map-navigation">
+        <Back
+          onClick={() =>
+            navigate(
+              tournamentKey
+                ? `/schedule?tournament=${encodeURIComponent(tournamentKey)}`
+                : map.tournament === PLAY_IN_NAME || map.series_id?.startsWith("e3pi-")
+                  ? PLAY_IN_ROUTE
+                  : map.tournament === "1win Essence III"
+                    ? "/schedule?tournament=1win-essence-3"
+                    : "/schedule",
+            )
+          }
+        />
+        <SeriesNavigation api={api} map={map} tournament={tournamentKey} />
+      </div>
       <header className="page-heading map-heading">
         <div className="map-heading-main">
           <p className="muted">{[map.tournament, phase].filter(Boolean).join(" · ")}</p>

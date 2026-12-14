@@ -21,7 +21,7 @@ const workbooks = [
 export function TournamentWorkbooks() {
   return (
     <nav className="stats-workbooks" aria-label="Турнирные таблицы">
-      <h2>Турнирные таблицы</h2>
+      <h2>Google Таблицы</h2>
       <ul>
         {workbooks.map(({ name, url }) => (
           <li key={name}>

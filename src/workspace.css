@@ -1,0 +1,651 @@
+/* Dashboard navigation and shared list controls */
+:root {
+  --canvas: #0a1018;
+  --sidebar: #0f1722;
+  --surface: #121d29;
+  --raised: #1a2a39;
+  --line: #2b3c4e;
+  --muted: #9eb1c5;
+  --secondary: #bbc9d9;
+  --mint: #67e2bc;
+  --cyan: #91d7fa;
+  --desktop-content: 1500px;
+}
+body {
+  background: var(--canvas);
+}
+.topbar .nav-item {
+  text-decoration: none;
+  font-weight: 600;
+}
+.app-shell .topbar {
+  background: #0e1722;
+}
+.app-shell > main {
+  padding-top: 12px;
+}
+.app-shell .source-strip {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 9px;
+}
+.app-shell .page-heading:not(.map-heading) h1 {
+  font-size: clamp(23px, 2vw, 30px);
+  letter-spacing: -0.025em;
+}
+.app-shell .page-heading:not(.map-heading) .muted {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.app-shell .report-view {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.app-shell .report-view > .page-heading {
+  margin: 0;
+}
+.app-shell .report-view .view-tabs,
+.app-shell .schedule-page .view-tabs {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin: 0;
+  gap: 4px;
+  scrollbar-color: var(--line) transparent;
+}
+.app-shell .view-tabs > .secondary {
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.app-shell .view-tabs.tournament-tabs {
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  gap: 5px;
+}
+.app-shell .tournament-tabs .secondary {
+  background: transparent;
+  color: var(--secondary);
+  border: 1px solid transparent;
+  font-weight: 500;
+}
+.app-shell .tournament-tabs .secondary:is(:hover, [aria-pressed="true"]) {
+  color: var(--text);
+  border-color: var(--line);
+  background: var(--raised);
+}
+.app-shell .tournament-tabs .secondary[aria-pressed="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+.app-shell .schedule-page > .view-tabs {
+  margin-bottom: 14px;
+}
+.app-shell .schedule-page .page-heading {
+  margin: 0 0 12px;
+}
+.app-shell .view-tabs:not(.tournament-tabs) .secondary:not([aria-pressed="true"]) {
+  color: var(--secondary);
+}
+.app-shell .view-tabs .secondary:hover {
+  background: var(--raised);
+}
+.app-shell .schedule-page .schedule-list-heading,
+.app-shell .history-panel .panel-heading {
+  padding: 14px 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.list-controls,
+.comparison-toggle,
+.archive-pages,
+.map-navigation,
+.map-shortcuts,
+.app-shell .stats-workbooks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.list-controls input[type="search"] {
+  flex: 2 1 286px;
+  width: auto;
+}
+.list-controls select {
+  flex: 1 1 150px;
+  width: auto;
+  max-width: 280px;
+  text-overflow: ellipsis;
+}
+.list-controls label {
+  flex-direction: row;
+  align-items: center;
+}
+.list-controls input[type="date"] {
+  width: auto;
+}
+.list-controls :is(select, input),
+.schedule-filters select {
+  background: var(--sidebar);
+  font-size: 13px;
+}
+.app-shell .stats-workbooks {
+  border: 0;
+  background: none;
+  padding: 0;
+  gap: 12px;
+}
+.app-shell .stats-workbooks h2 {
+  color: var(--muted);
+  font-size: 12px;
+}
+.app-shell .stats-workbooks ul {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+}
+.app-shell .stats-workbooks a {
+  min-height: 30px;
+  padding: 3px 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: none;
+  border-color: transparent;
+}
+.app-shell .stats-workbooks a:hover {
+  background: var(--raised);
+}
+.map-navigation {
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.map-navigation .text-button {
+  margin: 0;
+}
+.map-shortcuts {
+  gap: 5px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.map-shortcuts > span {
+  margin-right: 6px;
+}
+.app-shell .map-shortcuts a {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 7px;
+  text-decoration: none;
+  background: var(--raised);
+  border: 1px solid #35495f;
+  color: var(--text);
+  font-weight: 600;
+}
+.app-shell .map-shortcuts a:hover,
+.app-shell .map-shortcuts a:focus-visible,
+.app-shell .map-shortcuts a[aria-current="page"] {
+  color: var(--ink);
+  background: var(--mint);
+  border-color: var(--mint);
+}
+.schedule-panel .series-columns,
+.schedule-page .schedule-panel .tracker-series > summary {
+  display: grid;
+  grid-template-columns: minmax(144px, 0.74fr) minmax(0, 2.4fr) minmax(192px, 0.75fr) 110px 18px;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 18px;
+}
+.schedule-panel .series-columns {
+  color: var(--muted);
+  background: var(--sidebar);
+  font-size: 12px;
+  font-weight: 600;
+  padding-block: 9px;
+}
+.schedule-panel .tracker-series-side {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.schedule-panel .tracker-series-side > strong {
+  font-size: 18px;
+}
+.schedule-panel .tracker-series-side:nth-child(2) {
+  flex-direction: row-reverse;
+}
+.schedule-panel .tracker-series-side:nth-child(2) .team-identity {
+  margin-right: auto;
+  margin-left: 14px;
+}
+.schedule-panel .tracker-series-side:first-child .team-identity {
+  margin-right: 14px;
+}
+.schedule-panel .tracker-series-side:first-child > strong {
+  position: relative;
+}
+.schedule-panel .tracker-series-side:first-child > strong::after {
+  content: "∶";
+  position: absolute;
+  right: -9px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.schedule-panel .tracker-series-status {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 3px 8px;
+  flex-wrap: wrap;
+}
+.schedule-panel .tracker-series-status small:nth-child(2) {
+  order: 3;
+}
+.schedule-panel .tracker-series[open] > summary {
+  background: #192c36;
+  box-shadow: inset 3px 0 var(--mint);
+}
+.schedule-panel .tracker-series > summary:hover,
+.app-shell .tracked-map-rows tr:hover {
+  background: #1a2a3a;
+}
+.schedule-panel .tracker-map-buttons .map-button {
+  flex: 1 1 170px;
+  max-width: 320px;
+}
+.app-shell .report-counts.coverage-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  gap: 10px;
+}
+.app-shell .report-counts.coverage-counts > div {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  background: var(--surface);
+  padding: 12px 16px;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: left;
+}
+.app-shell .report-counts.coverage-counts > div > strong {
+  padding: 0;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.app-shell .report-counts.coverage-counts span {
+  font-size: 13px;
+}
+.comparison-toggle {
+  gap: 8px 16px;
+}
+.comparison-toggle p,
+.stats-rule,
+.app-shell .history-panel .panel-heading p,
+.archive-pages {
+  color: var(--muted);
+  font-size: 12px;
+}
+.app-shell .stage-summary > h2 {
+  padding: 16px 18px 5px;
+}
+.stats-rule {
+  margin: 0;
+  padding: 0 18px 14px;
+}
+.app-shell .stage-summary .report-table :is(td, th) {
+  padding: 11px 15px;
+  font-size: 14px;
+}
+.app-shell .stage-summary thead th,
+.app-shell .history-panel thead th {
+  background: var(--sidebar);
+  color: var(--muted);
+}
+.app-shell .stage-summary .report-table tbody th {
+  color: var(--text);
+  white-space: nowrap;
+}
+.app-shell .stage-summary .report-table td[data-name="Банк"] {
+  font-weight: 600;
+}
+.app-shell .history-panel .tracked-map-pair {
+  color: var(--text);
+  text-decoration: none;
+}
+.app-shell .history-panel .tracked-map-pair:hover {
+  color: var(--mint);
+  text-decoration: underline;
+}
+.app-shell .history-panel .tracked-map-rows td {
+  vertical-align: top;
+  font-size: 13px;
+}
+.app-shell .tracked-map-rows .stage-verdict {
+  gap: 2px;
+}
+.app-shell .tracked-map-rows .stage-verdict small:not(.verdict-pick) {
+  color: var(--muted);
+  font-size: 12px;
+}
+.app-shell .tracked-map-rows .stage-verdict strong {
+  font-size: 13px;
+}
+.app-shell .history-panel .tracked-map-rows small {
+  line-height: 1.45;
+}
+.archive-pages {
+  padding: 0 18px 12px;
+  justify-content: flex-end;
+}
+@media (min-width: 1180px) {
+  .app-shell .report-view,
+  .app-shell .schedule-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px 10px;
+  }
+  .app-shell :is(.schedule-page, .report-view) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .app-shell :is(.schedule-page, .report-view) > .page-heading:has(+ .tournament-tabs) {
+    grid-column: 1;
+    margin: 0;
+  }
+  .app-shell :is(.schedule-page, .report-view) > .view-tabs.tournament-tabs {
+    grid-column: 2;
+    justify-self: end;
+    margin: 0;
+  }
+  .app-shell .schedule-page > .schedule-views,
+  .schedule-page .schedule-groups {
+    margin: 0;
+  }
+  .app-shell .statistics-view > fieldset[aria-label="Выбор данных"] {
+    grid-column: 1;
+  }
+  .app-shell .statistics-view > fieldset + .stats-workbooks {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .app-shell .statistics-view > fieldset + .stats-workbooks h2 {
+    display: none;
+  }
+}
+@media (max-width: 1020px) {
+  .schedule-panel .series-columns,
+  .schedule-page .schedule-panel .tracker-series > summary {
+    grid-template-columns: 130px minmax(0, 1fr) 152px 90px 16px;
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .schedule-panel .map-shortcuts a {
+    min-width: 26px;
+    min-height: 32px;
+  }
+  .schedule-panel .tracker-series-teams {
+    gap: 10px;
+  }
+  .schedule-panel .tracker-series-side:nth-child(2) .team-identity {
+    margin-left: 0;
+  }
+  .schedule-panel .tracker-series-side:first-child .team-identity {
+    margin-right: 0;
+  }
+}
+@media (max-width: 850px) {
+  .schedule-panel .series-columns {
+    display: none;
+  }
+  .schedule-page .schedule-panel .tracker-series > summary {
+    grid-template-columns: minmax(0, 1fr) auto 18px;
+    gap: 10px 8px;
+    padding: 13px;
+  }
+  .schedule-panel .tracker-series-teams {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 6px;
+    grid-template-columns: 1fr;
+  }
+  .schedule-panel .tracker-series-side:nth-child(2) {
+    flex-direction: row;
+  }
+  .schedule-panel .tracker-series-side:first-child > strong::after {
+    content: none;
+  }
+  .schedule-panel .tracker-series-status {
+    justify-content: flex-end;
+  }
+  .schedule-panel .tracker-series-status small:nth-child(2) {
+    display: none;
+  }
+  .schedule-panel .map-shortcuts {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    gap: 8px;
+  }
+  .schedule-panel .map-shortcuts::before {
+    content: "Карты";
+    margin-right: 5px;
+  }
+  .schedule-panel .map-shortcuts a {
+    min-width: 38px;
+    min-height: 36px;
+  }
+  .app-shell .report-counts.coverage-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell .report-counts.coverage-counts > div {
+    padding: 10px;
+    gap: 8px;
+  }
+  .app-shell .report-counts.coverage-counts > div > strong {
+    font-size: 22px;
+  }
+  .app-shell .report-counts.coverage-counts span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .app-shell .topbar nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .app-shell .topbar .nav-item {
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px 0;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .app-shell .topbar .nav-item svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  .app-shell .topbar .brand-mark {
+    height: 28px;
+    width: 28px;
+  }
+  .app-shell .brand-home {
+    font-size: 17px;
+  }
+  .app-shell .topbar-inner {
+    gap: 6px;
+    padding: 7px 10px;
+  }
+  .app-shell .view-tabs > .secondary {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .app-shell .source-strip {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .app-shell :is(.report-view, .schedule-page) .view-tabs {
+    width: 100%;
+  }
+  .app-shell .view-tabs.tournament-tabs .secondary[aria-pressed="true"] {
+    order: -1;
+  }
+  .app-shell .stats-workbooks {
+    gap: 0;
+  }
+  .app-shell .stats-workbooks h2 {
+    display: none;
+  }
+  .list-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .list-controls input[type="search"] {
+    grid-column: 1 / -1;
+  }
+  .list-controls select,
+  .list-controls label,
+  .list-controls input[type="date"] {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .app-shell .schedule-filters {
+    width: 100%;
+  }
+  .app-shell .schedule-filters select {
+    flex: 1 1 105px;
+    min-width: 0;
+  }
+  .app-shell .schedule-page .schedule-list-heading,
+  .app-shell .history-panel .panel-heading {
+    padding: 12px;
+  }
+  .app-shell .stage-summary .report-table {
+    display: block;
+    min-width: 0;
+  }
+  .app-shell .stage-summary thead,
+  .app-shell .stage-summary tbody {
+    display: block;
+  }
+  .app-shell .stage-summary thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 8px;
+    gap: 5px;
+    background: var(--sidebar);
+  }
+  .app-shell .stage-summary .report-table thead th {
+    width: auto;
+    border: 0;
+    padding: 2px 4px;
+  }
+  .app-shell .stage-summary tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    padding: 10px;
+  }
+  .app-shell .stage-summary .report-table tbody :is(th, td) {
+    padding: 5px;
+    text-align: left;
+    width: auto;
+    border: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    font-size: 13px;
+  }
+  .app-shell .stage-summary .report-table tbody th {
+    grid-column: 1 / -1;
+    color: var(--mint);
+    font-size: 15px;
+  }
+  .app-shell .stage-summary tbody td::before {
+    content: attr(data-name);
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .app-shell .stage-summary tbody td[data-name="Смена выбора"] {
+    grid-column: span 2;
+  }
+  .app-shell .stage-summary tbody td[data-name="Смена выбора"] small {
+    display: inline;
+    margin-right: 7px;
+    margin-left: 4px;
+  }
+  .app-shell .report-view .history-panel .tracked-map-rows tr td {
+    font-size: 12px;
+  }
+}
+
+.app-shell .stage-summary .report-table td[data-name="Прибыль"] strong {
+  font-size: 15px;
+}
+.app-shell .stage-summary .report-table .metric-help-trigger {
+  font-size: 12px;
+}
+.app-shell .stage-summary > h2 {
+  margin-bottom: 0;
+}
+.app-shell .stage-summary .report-table td[data-name="Без оценки"] {
+  color: var(--muted);
+}
+@media (min-width: 681px) {
+  .app-shell .stage-summary .report-table :is(td, th) {
+    padding: 10px 12px;
+  }
+  .app-shell .stage-summary .report-table thead th {
+    white-space: normal;
+  }
+}
+@media (max-width: 680px) {
+  .app-shell .stage-summary thead tr {
+    flex-wrap: nowrap;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .app-shell .stage-summary .report-table thead th {
+    flex: none;
+    white-space: nowrap;
+  }
+  .app-shell .stage-summary .report-table thead .metric-help-trigger {
+    white-space: nowrap;
+  }
+  .app-shell .stage-summary .report-table td[data-name="Прибыль"] strong {
+    font-size: 14px;
+  }
+  .app-shell .schedule-page .schedule-views,
+  .app-shell .report-view > .view-tabs:not(.tournament-tabs) {
+    flex-wrap: wrap;
+  }
+  .app-shell .schedule-page .schedule-views .secondary {
+    padding-inline: 8px;
+  }
+}
